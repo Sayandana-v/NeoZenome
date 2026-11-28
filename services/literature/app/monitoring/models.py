@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
-
+from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 MonitoringCategory = Literal[
     "publications",

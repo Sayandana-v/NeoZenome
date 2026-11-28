@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import Any, Dict, Tuple
+from typing import Any, ClassVar
+
 from app.opportunity_engine.domain.schemas import (
     BiologyProfileMetrics,
     DevelopmentStage,
@@ -16,7 +17,7 @@ class OpportunityScoringEngine:
     Every calculation maintains explicit formula provenance and model lineage.
     """
 
-    WEIGHTS = {
+    WEIGHTS: ClassVar[dict[str, float]] = {
         "target_selectivity": 0.20,
         "potency": 0.15,
         "safety_ti": 0.20,
@@ -25,7 +26,7 @@ class OpportunityScoringEngine:
         "clinical_readiness": 0.15,
     }
 
-    STAGE_CALIBRATION = {
+    STAGE_CALIBRATION: ClassVar[dict[DevelopmentStage, float]] = {
         DevelopmentStage.PRECLINICAL: 0.55,
         DevelopmentStage.PHASE_I: 0.72,
         DevelopmentStage.PHASE_II: 0.82,
@@ -40,7 +41,7 @@ class OpportunityScoringEngine:
         biology: BiologyProfileMetrics,
         safety: SafetyToxicityProfile,
         stage: DevelopmentStage = DevelopmentStage.PHASE_II,
-    ) -> Tuple[int, str, Dict[str, Any]]:
+    ) -> tuple[int, str, dict[str, Any]]:
         """
         Computes composite Development Potential Score (0-100) and tier.
         Applies biological attribute weights, safety risk penalty, and clinical stage calibration.
@@ -134,7 +135,7 @@ class OpportunityScoringEngine:
         safety: SafetyToxicityProfile,
         stage: DevelopmentStage,
         has_critical_safety_liability: bool = False,
-    ) -> Tuple[StrategicAction, str, str, float]:
+    ) -> tuple[StrategicAction, str, str, float]:
         """
         Resolves deterministic decision recommendation, badge, rationale, and confidence.
         """

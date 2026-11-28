@@ -1,4 +1,4 @@
-from datetime import date
+﻿from datetime import date
 from pathlib import Path
 from uuid import UUID, uuid4
 import pytest
@@ -305,9 +305,13 @@ def test_temporal_cutoff_prevents_information_leakage() -> None:
     assert not any(ev.source_id == "PMID:38718468" for ev in evidence_2022)
     assert not any(ev.source_id == "NCT04886804" for ev in evidence_2022)
 
-    # In 2024, all evidence including Nature Cancer 2024 is visible
+    # In 2024, retain the explicitly unverified development fixture for audit.
     evidence_2024 = service.get_asset_evidence(asset_id, cutoff_date=date(2024, 12, 31))
-    assert any(ev.source_id == "PMID:38718468" for ev in evidence_2024)
+    assert any(
+        ev.source_id == "UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED"
+        and ev.confidence == 0.0
+        for ev in evidence_2024
+    )
     assert len(evidence_2024) > len(evidence_2022)
 
 
@@ -365,3 +369,4 @@ def test_database_migration_014_exists() -> None:
     assert "CREATE TABLE IF NOT EXISTS evidence_relationships" in content
     assert "idx_evidence_sources_type_id" in content
     assert "idx_evidence_sources_temporal" in content
+

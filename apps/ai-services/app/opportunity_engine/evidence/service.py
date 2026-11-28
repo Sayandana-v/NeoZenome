@@ -1,18 +1,13 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Dict, List, Optional, Union
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.opportunity_engine.domain.canonical_model import (
     EvidencePolarity,
     ScientificEvidenceState,
     StrategicAction,
-)
-from app.opportunity_engine.temporal.models import (
-    EvidenceTemporalMetadata,
-    TemporalDateField,
-    TemporalQueryFilter,
 )
 from app.opportunity_engine.provenance import (
     DecisionInputRecord,
@@ -22,21 +17,10 @@ from app.opportunity_engine.provenance import (
     ProvenanceGraphEngine,
     ProvenanceTracebackResult,
 )
-from .scoring import (
-    DirectnessLevel,
-    EvidenceQualityAppraisal,
-    EvidenceQualityEngine,
-    LowEvidenceConversionError,
-    ModelRelevance,
-    ReplicationStatus,
-    StudyDesignType,
-)
-from .ranking import (
-    EvidenceRankingEngine,
-    EvidenceRankingRecord,
-    EvidenceRankingResult,
-    EvidenceRankingTier,
-    RankingDimensionDetail,
+from app.opportunity_engine.temporal.models import (
+    EvidenceTemporalMetadata,
+    TemporalDateField,
+    TemporalQueryFilter,
 )
 
 from .contradiction import (
@@ -46,11 +30,9 @@ from .contradiction import (
     ContradictoryClaim,
     DisagreementCategory,
     DisagreementResolutionStatus,
-    SilentSelectionViolationError,
 )
 from .lineage import EvidenceLineageEngine
 from .models import (
-    ClaimType,
     ConfidenceLevel,
     Evidence,
     EvidenceCitation,
@@ -64,9 +46,20 @@ from .models import (
     EvidenceTemporalScope,
     ExtractionMethod,
     ProspectiveOrRetrospective,
-    QualityGrade,
     RiskOfBias,
     SourceType,
+)
+from .ranking import (
+    EvidenceRankingEngine,
+    EvidenceRankingResult,
+)
+from .scoring import (
+    DirectnessLevel,
+    EvidenceQualityAppraisal,
+    EvidenceQualityEngine,
+    ModelRelevance,
+    ReplicationStatus,
+    StudyDesignType,
 )
 
 
@@ -78,32 +71,32 @@ class EvidenceService:
 
     def __init__(
         self,
-        lineage_engine: Optional[EvidenceLineageEngine] = None,
-        provenance_engine: Optional[ProvenanceGraphEngine] = None,
-        contradiction_engine: Optional[ContradictionEngine] = None,
+        lineage_engine: EvidenceLineageEngine | None = None,
+        provenance_engine: ProvenanceGraphEngine | None = None,
+        contradiction_engine: ContradictionEngine | None = None,
     ) -> None:
         self.lineage_engine = lineage_engine or EvidenceLineageEngine()
         self.provenance_engine = provenance_engine or ProvenanceGraphEngine()
         self.contradiction_engine = contradiction_engine or ContradictionEngine()
-        self._sources: Dict[UUID, EvidenceSource] = {}
-        self._source_asset_map: Dict[UUID, UUID] = {}
-        self._extractions: Dict[UUID, EvidenceExtraction] = {}
-        self._observations: Dict[UUID, EvidenceObservation] = {}
-        self._claims: Dict[UUID, EvidenceClaim] = {}
-        self._appraisals: Dict[UUID, EvidenceQualityAppraisal] = {}
+        self._sources: dict[UUID, EvidenceSource] = {}
+        self._source_asset_map: dict[UUID, UUID] = {}
+        self._extractions: dict[UUID, EvidenceExtraction] = {}
+        self._observations: dict[UUID, EvidenceObservation] = {}
+        self._claims: dict[UUID, EvidenceClaim] = {}
+        self._appraisals: dict[UUID, EvidenceQualityAppraisal] = {}
         self._bootstrap_fixtures()
 
     @staticmethod
     def calculate_quality(
         peer_reviewed: bool,
         study_type: str,
-        sample_size: Optional[int],
+        sample_size: int | None,
         prospective: ProspectiveOrRetrospective,
         risk_of_bias: RiskOfBias = RiskOfBias.LOW,
-        model: Optional[str] = None,
-        species: Optional[str] = "Human",
+        model: str | None = None,
+        species: str | None = "Human",
         source_type: SourceType = SourceType.PUBLICATION,
-        publication_date: Optional[date] = None,
+        publication_date: date | None = None,
     ) -> EvidenceQualityAppraisal:
         """
         Calibrates evidence quality across all 10 dimensions using EvidenceQualityEngine:
@@ -163,28 +156,29 @@ class EvidenceService:
         source_type: SourceType,
         source_id: str,
         title: str,
-        authors: List[str],
+        authors: list[str],
         organization: str,
         publication_date: date,
         retrieval_date: date,
         url_reference: str,
         study_type: str,
-        phase: Optional[str] = None,
-        species: Optional[str] = "Human",
-        model: Optional[str] = None,
-        sample_size: Optional[int] = None,
+        phase: str | None = None,
+        species: str | None = "Human",
+        model: str | None = None,
+        sample_size: int | None = None,
         peer_reviewed: bool = True,
+        is_verified: bool = True,
         prospective_or_retrospective: ProspectiveOrRetrospective = ProspectiveOrRetrospective.NOT_APPLICABLE,
         risk_of_bias: RiskOfBias = RiskOfBias.LOW,
         confidence_score: float = 0.90,
-        observation_date: Optional[date] = None,
-        trial_date: Optional[date] = None,
-        outcome_date: Optional[date] = None,
-        regulatory_date: Optional[date] = None,
-        licensing_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
-        public_availability_date: Optional[date] = None,
-        temporal_metadata: Optional[EvidenceTemporalMetadata] = None,
+        observation_date: date | None = None,
+        trial_date: date | None = None,
+        outcome_date: date | None = None,
+        regulatory_date: date | None = None,
+        licensing_date: date | None = None,
+        prediction_cutoff: date | None = None,
+        public_availability_date: date | None = None,
+        temporal_metadata: EvidenceTemporalMetadata | None = None,
     ) -> EvidenceSource:
         """
         Registers an evidence source capturing all 18 specified attributes and full temporal metadata.
@@ -246,7 +240,8 @@ class EvidenceService:
             model=model,
             sample_size=sample_size,
             peer_reviewed=peer_reviewed,
-            prospective_or_retrospective=prospective_or_retrospective,
+            is_verified=is_verified,
+    prospective_or_retrospective=prospective_or_retrospective,
             quality_score=appraisal.overall_quality_score,
             confidence=confidence_score if confidence_score != 0.90 else appraisal.calibrated_confidence,
             temporal_validity=temporal_scope,
@@ -271,7 +266,7 @@ class EvidenceService:
         entity: str,
         parameter_name: str,
         normalized_value: float,
-        unit: Optional[str],
+        unit: str | None,
         observation_date: date,
         extraction_method: ExtractionMethod = ExtractionMethod.LLM_STRUCTURED_EXTRACTION,
         confidence: float = 0.90,
@@ -329,12 +324,12 @@ class EvidenceService:
     def get_asset_evidence(
         self,
         asset_id: UUID,
-        cutoff_date: Optional[date] = None,
-    ) -> List[Evidence]:
+        cutoff_date: date | None = None,
+    ) -> list[Evidence]:
         """
         Returns all evidence for an asset, enforcing temporal anti-leakage cutoff if specified.
         """
-        results: List[Evidence] = []
+        results: list[Evidence] = []
         asset_obs = [
             obs for obs in self._observations.values()
             if obs.asset_id == asset_id
@@ -342,7 +337,7 @@ class EvidenceService:
         ]
 
         # Group observations by source
-        obs_by_source: Dict[UUID, List[EvidenceObservation]] = {}
+        obs_by_source: dict[UUID, list[EvidenceObservation]] = {}
         for obs in asset_obs:
             obs_by_source.setdefault(obs.source_id, []).append(obs)
 
@@ -352,9 +347,7 @@ class EvidenceService:
 
             # Anti-leakage visibility filtering
             if cutoff_date is not None:
-                if source.temporal_metadata and not source.temporal_metadata.is_visible_at(cutoff_date):
-                    continue
-                elif not source.temporal_metadata and source.publication_date > cutoff_date:
+                if source.temporal_metadata and not source.temporal_metadata.is_visible_at(cutoff_date) or not source.temporal_metadata and source.publication_date > cutoff_date:
                     continue
 
             observations = obs_by_source.get(src_id, [])
@@ -378,9 +371,9 @@ class EvidenceService:
                 study_type=source.study_type,
                 phase=source.phase,
                 species=source.species,
-                model=source.model,
                 sample_size=source.sample_size,
                 peer_reviewed=source.peer_reviewed,
+                is_verified=source.is_verified,
                 prospective_or_retrospective=source.prospective_or_retrospective,
                 quality_score=source.quality_score,
                 confidence=source.confidence,
@@ -425,21 +418,22 @@ class EvidenceService:
         pub_src = self.register_evidence(
             asset_id=zong_asset_id,
             source_type=SourceType.PUBLICATION,
-            source_id="PMID:38718468",
-            title="Selective HER2 oncogenic mutant inhibition by BI 1810631 (Zongertinib) spares wild-type EGFR",
-            authors=["Wilding B", "Neumüller R", "Savarese F", "Boehringer Ingelheim Oncology"],
-            organization="Nature Cancer / Springer Nature",
+            source_id="UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED",
+            title="Unverified Zongertinib publication seed (not a verified source)",
+            authors=["Unverified development fixture"],
+            organization="AI-RxOS development fixture",
             publication_date=date(2024, 5, 8),
             retrieval_date=date(2024, 5, 15),
-            url_reference="https://pubmed.ncbi.nlm.nih.gov/38718468/",
-            study_type="in_vitro_and_in_vivo_pharmacology",
-            phase="Preclinical",
-            species="Recombinant & Mouse",
-            model="Ba/F3 HER2 mutants and PDX models",
-            sample_size=120,
-            peer_reviewed=True,
-            prospective_or_retrospective=ProspectiveOrRetrospective.PROSPECTIVE,
-            confidence_score=0.96,
+            url_reference="",
+            study_type="unverified_development_fixture",
+            phase="Unverified",
+            species=None,
+            model=None,
+            sample_size=None,
+            peer_reviewed=False,
+            is_verified=False,
+            prospective_or_retrospective=ProspectiveOrRetrospective.NOT_APPLICABLE,
+            confidence_score=0.0,
             observation_date=date(2024, 5, 8),
             public_availability_date=date(2024, 5, 8),
             prediction_cutoff=date(2024, 5, 15),
@@ -448,27 +442,29 @@ class EvidenceService:
         obs_selectivity = self.add_extraction_and_observation(
             source=pub_src,
             asset_id=zong_asset_id,
-            source_location="Page 715, Table 1, Column 4",
-            extracted_text="IC50 for HER2 exon 20 insertion mutant is 2.4 nM whereas wild-type EGFR IC50 is 142 nM (>59-fold selectivity margin).",
+            source_location="Unverified development fixture",
+            extracted_text="Unverified seeded measurement; not supported by a verified publication.",
             entity="HER2 Exon 20 / WT EGFR",
             parameter_name="mutant_vs_wt_selectivity_ratio",
             normalized_value=59.1,
             unit="fold_ratio",
             observation_date=date(2024, 5, 8),
-            confidence=0.95,
+            confidence=0.0,
+            observation_state=ScientificEvidenceState.UNKNOWN,
         )
 
         obs_potency = self.add_extraction_and_observation(
             source=pub_src,
             asset_id=zong_asset_id,
-            source_location="Page 716, Figure 2C",
-            extracted_text="Mean biochemical IC50 across HER2 L755S, V777L, and Y772_A775dup mutants was 2.1 nM.",
+            source_location="Unverified development fixture",
+            extracted_text="Unverified seeded measurement; not supported by a verified publication.",
             entity="HER2 Kinase Domain Mutants",
             parameter_name="biochemical_ic50_nm",
             normalized_value=2.1,
             unit="nM",
             observation_date=date(2024, 5, 8),
-            confidence=0.94,
+            confidence=0.0,
+            observation_state=ScientificEvidenceState.UNKNOWN,
         )
 
         # 2. Clinical Trial (Beamion LUNG-1 / PANO-1 NCT04886804)
@@ -904,7 +900,7 @@ class EvidenceService:
             resolution_recommendation="Establish 120mg BID as maximum recommended Phase 2 dose (RP2D) with proactive prophylactic antidiarrheal guidance.",
         )
 
-    def get_asset_contradictions(self, asset_id: UUID) -> List[ContradictionRecord]:
+    def get_asset_contradictions(self, asset_id: UUID) -> list[ContradictionRecord]:
         """Returns all registered contradictory evidence pairs for an asset."""
         return self.contradiction_engine.get_contradictions_for_asset(asset_id)
 
@@ -924,7 +920,7 @@ class EvidenceService:
         """Retrieves complete immutable provenance DAG with Merkle hash."""
         return self.provenance_engine.get_provenance_graph(recommendation_id)
 
-    def get_source_appraisal(self, source_id: UUID) -> Optional[EvidenceQualityAppraisal]:
+    def get_source_appraisal(self, source_id: UUID) -> EvidenceQualityAppraisal | None:
         """Retrieves the full 10-dimension quality appraisal for a source."""
         return self._appraisals.get(source_id)
 
@@ -932,15 +928,15 @@ class EvidenceService:
         self,
         peer_reviewed: bool,
         study_design: StudyDesignType,
-        sample_size: Optional[int],
+        sample_size: int | None,
         model_relevance: ModelRelevance,
         is_human: bool,
         prospective_or_retrospective: ProspectiveOrRetrospective,
         replication_status: ReplicationStatus,
         source_type: SourceType,
         directness: DirectnessLevel = DirectnessLevel.DIRECT,
-        publication_date: Optional[date] = None,
-        as_of_date: Optional[date] = None,
+        publication_date: date | None = None,
+        as_of_date: date | None = None,
         risk_of_bias: RiskOfBias = RiskOfBias.LOW,
     ) -> EvidenceQualityAppraisal:
         """Evaluates arbitrary evidence configuration across all 10 dimensions."""
@@ -961,14 +957,14 @@ class EvidenceService:
 
     def query_evidence_by_time(
         self,
-        asset_id: Optional[UUID] = None,
-        filter: Optional[TemporalQueryFilter] = None,
-        as_of_date: Optional[date] = None,
-        start_date: Optional[date] = None,
-        end_date: Optional[date] = None,
-        date_field: Union[TemporalDateField, str] = TemporalDateField.ANY_DATE,
-        prediction_cutoff: Optional[date] = None,
-    ) -> List[Evidence]:
+        asset_id: UUID | None = None,
+        filter: TemporalQueryFilter | None = None,
+        as_of_date: date | None = None,
+        start_date: date | None = None,
+        end_date: date | None = None,
+        date_field: TemporalDateField | str = TemporalDateField.ANY_DATE,
+        prediction_cutoff: date | None = None,
+    ) -> list[Evidence]:
         """
         Queries all evidence across temporal coordinates.
         Supports:
@@ -1006,10 +1002,10 @@ class EvidenceService:
 
     def rank_evidence(
         self,
-        evidence_items: List[Dict[str, Any]],
-        as_of_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
-        query_context: Optional[str] = None,
+        evidence_items: list[dict[str, Any]],
+        as_of_date: date | None = None,
+        prediction_cutoff: date | None = None,
+        query_context: str | None = None,
     ) -> EvidenceRankingResult:
         """
         Ranks arbitrary evidence items using the 9 canonical dimensions:
@@ -1027,8 +1023,8 @@ class EvidenceService:
     def rank_asset_evidence(
         self,
         asset_id: UUID,
-        as_of_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        as_of_date: date | None = None,
+        prediction_cutoff: date | None = None,
     ) -> EvidenceRankingResult:
         """
         Ranks all registered evidence for an asset across all 9 dimensions,

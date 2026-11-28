@@ -2,13 +2,14 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Any, Dict, List, Optional
+from typing import ClassVar
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from .models import (
     ConfidenceLevel,
-    EvidenceQuality,
     EvidenceConfidence,
+    EvidenceQuality,
     ProspectiveOrRetrospective,
     QualityGrade,
     RiskOfBias,
@@ -60,7 +61,6 @@ class LowEvidenceConversionError(ValueError):
     observations into high-confidence claims or recommendations.
     Strict epistemic invariant: Never convert low evidence into high-confidence claims.
     """
-    pass
 
 
 class QualityDimensionScore(BaseModel):
@@ -101,17 +101,17 @@ class EvidenceQualityAppraisal(BaseModel):
     confidence_level: ConfidenceLevel
 
     # The 10 Dimension Evaluations
-    dimension_scores: Dict[str, QualityDimensionScore]
-    scoring_breakdown: Dict[str, float]
+    dimension_scores: dict[str, QualityDimensionScore]
+    scoring_breakdown: dict[str, float]
 
     # Required Exposures
     quality: EvidenceQuality
     confidence: EvidenceConfidence
-    limitations: List[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
 
     # Epistemic Gates
     is_high_confidence_claim_allowed: bool
-    epistemic_warning: Optional[str] = None
+    epistemic_warning: str | None = None
 
 
 class EvidenceQualityEngine:
@@ -137,7 +137,7 @@ class EvidenceQualityEngine:
     """
 
     # Dimension Weights summing to 1.0
-    WEIGHTS = {
+    WEIGHTS: ClassVar[dict[str, float]] = {
         "peer_review": 0.10,
         "study_design": 0.15,
         "sample_size": 0.10,
@@ -155,19 +155,19 @@ class EvidenceQualityEngine:
         cls,
         peer_reviewed: bool,
         study_design: StudyDesignType,
-        sample_size: Optional[int],
+        sample_size: int | None,
         model_relevance: ModelRelevance,
         is_human: bool,
         prospective_or_retrospective: ProspectiveOrRetrospective,
         replication_status: ReplicationStatus,
         source_type: SourceType,
         directness: DirectnessLevel = DirectnessLevel.DIRECT,
-        publication_date: Optional[date] = None,
-        as_of_date: Optional[date] = None,
+        publication_date: date | None = None,
+        as_of_date: date | None = None,
         risk_of_bias: RiskOfBias = RiskOfBias.LOW,
     ) -> EvidenceQualityAppraisal:
-        limitations: List[str] = []
-        dim_scores: Dict[str, QualityDimensionScore] = {}
+        limitations: list[str] = []
+        dim_scores: dict[str, QualityDimensionScore] = {}
 
         # 1. Peer Review (Weight: 10%)
         if peer_reviewed:

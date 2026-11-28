@@ -14,7 +14,7 @@ Defines schemas for:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any, Literal
 from uuid import UUID, uuid4
@@ -101,7 +101,7 @@ class FeatureVector(BaseModel):
     evidence_references: list[str] = Field(default_factory=list)
     extraction_method: str = "point_in_time_feature_extraction"
     confidence: float = Field(default=0.90, ge=0.0, le=1.0)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class FeatureRecord(BaseModel):
@@ -123,7 +123,7 @@ class FeatureRecord(BaseModel):
     extraction_method: str = "point_in_time_feature_extraction"
     confidence: float = Field(default=0.90, ge=0.0, le=1.0)
     provenance: dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def is_missing(self) -> bool:
@@ -176,7 +176,7 @@ class TargetLabel(BaseModel):
     derivation_method: str = "direct_observation"
     confidence: float = Field(default=0.9, ge=0.0, le=1.0)
     provenance: dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @model_validator(mode="before")
     @classmethod
@@ -227,7 +227,7 @@ class MLDataset(BaseModel):
     prediction_cutoffs: dict[str, date] = Field(default_factory=dict)
     asset_scope: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -280,7 +280,7 @@ class TrainingRunMetadata(BaseModel):
     metrics: dict[str, float | None] = Field(default_factory=dict)
     calibration: ModelCalibration | None = None
     artifact_reference: str | None = None
-    training_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    training_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: TrainingRunStatus = TrainingRunStatus.CREATED
     tenant_id: str | None = None
 
@@ -313,7 +313,7 @@ class ModelArtifact(BaseModel):
     lineage: dict[str, Any] = Field(default_factory=dict)
     monitoring_reference: dict[str, Any] = Field(default_factory=dict, exclude=True, repr=False)
     fitted_model: Any | None = Field(default=None, exclude=True, repr=False)
-    registered_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    registered_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     is_active: bool = True
 
 
@@ -359,7 +359,7 @@ class PredictionExplanation(BaseModel):
     feature_version: str = ""
     explanation_type: Literal["MODEL_EXPLANATION"] = "MODEL_EXPLANATION"
     attribution_method: str = ""
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     input_snapshot: dict[str, Any] = Field(default_factory=dict)
     feature_evidence_references: dict[str, list[str]] = Field(default_factory=dict)
     scientific_evidence_citations: list[str] = Field(default_factory=list)
@@ -419,7 +419,7 @@ class StoredPrediction(BaseModel):
     predicted_probability: float | None = None
     predicted_class: int | None = None
     prediction_cutoff: date | None = None
-    prediction_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    prediction_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     features_used: dict[str, float] = Field(default_factory=dict)
     explanation: PredictionExplanation | None = None
     actual_outcome: float | None = None
@@ -427,7 +427,7 @@ class StoredPrediction(BaseModel):
     artifact_reference: str | None = None
     lineage: dict[str, Any] = Field(default_factory=dict)
     latency_ms: float = 0.0
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @model_validator(mode="before")
     @classmethod
@@ -443,7 +443,7 @@ class StoredPrediction(BaseModel):
         if data.get("predicted_probability") is None and data.get("probability") is not None:
             data["predicted_probability"] = data["probability"]
         if data.get("prediction_timestamp") is None:
-            data["prediction_timestamp"] = datetime.now(timezone.utc)
+            data["prediction_timestamp"] = datetime.now(UTC)
         return data
 
 
@@ -483,7 +483,7 @@ class MonitoringAlert(BaseModel):
     severity: Literal["warning", "critical"]
     window_start: datetime
     window_end: datetime
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class ModelMonitoringReport(BaseModel):
@@ -497,7 +497,7 @@ class ModelMonitoringReport(BaseModel):
     dataset_version: str
     window_start: datetime
     window_end: datetime
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     status: MonitoringStatus
     prediction_count: int = 0
     failure_count: int = 0
@@ -526,7 +526,7 @@ class PredictionFailure(BaseModel):
     model_name: str | None = None
     model_version: str | None = None
     feature_version: str | None = None
-    failed_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    failed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     error_type: str
     message: str
     missing_features: list[str] = Field(default_factory=list)
@@ -545,4 +545,4 @@ class DriftReport(BaseModel):
     feature_drifts: dict[str, FeatureDriftMetric]
     drift_alert_triggered: bool
     recommended_action: str
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

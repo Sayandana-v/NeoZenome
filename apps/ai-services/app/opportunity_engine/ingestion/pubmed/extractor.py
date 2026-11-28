@@ -1,9 +1,9 @@
 import hashlib
 import re
-from typing import Any, Dict, List, Optional
-from uuid import UUID
+from typing import ClassVar
 
 from app.opportunity_engine.domain.canonical_model import ScientificEvidenceState
+
 from .models import (
     ExtractedObservation,
     ExtractionCategory,
@@ -32,7 +32,7 @@ class MultiDomainBiomedicalExtractor:
     MODEL_VERSION = "BioExtractor-Ensemble-v2.1"
 
     # Targeted Regex Patterns & Vocabularies
-    DRUG_PATTERNS = [
+    DRUG_PATTERNS: ClassVar[list[tuple[str, str, str]]] = [
         (r"\b(zongertinib|bi\s*1810631|bi-1810631|bi\s*0631)\b", "Zongertinib", "small_molecule"),
         (r"\b(tucatinib|ont-380|irbinitinib|tukysa)\b", "Tucatinib", "small_molecule"),
         (r"\b(neratinib|hki-272|pb272|nerlynx)\b", "Neratinib", "small_molecule"),
@@ -43,7 +43,7 @@ class MultiDomainBiomedicalExtractor:
         (r"\b(capecitabine|xeloda)\b", "Capecitabine", "chemotherapy"),
     ]
 
-    TARGET_GENE_PATTERNS = [
+    TARGET_GENE_PATTERNS: ClassVar[list[tuple[str, str, ExtractionCategory]]] = [
         (r"\b(her2|erbb2|neu)\b", "HER2", ExtractionCategory.TARGET),
         (r"\b(egfr|erbb1)\b", "EGFR", ExtractionCategory.TARGET),
         (r"\b(erbb3|her3)\b", "HER3", ExtractionCategory.TARGET),
@@ -51,66 +51,66 @@ class MultiDomainBiomedicalExtractor:
         (r"\b(esr1|er\b|estrogen\s+receptor)\b", "ESR1", ExtractionCategory.GENE),
     ]
 
-    MUTATION_PATTERNS = [
+    MUTATION_PATTERNS: ClassVar[list[str]] = [
         r"\b([A-Z]\d{3,4}[A-Z])\b",  # e.g. L755S, V777L, T790M, C805S
         r"\b(exon\s+20\s+insertion|exon\s+20\s+ins|ex20ins)\b",
         r"\b(y772_a775dup|a775_g776insyvma)\b",
     ]
 
-    CELL_LINE_PATTERNS = [
+    CELL_LINE_PATTERNS: ClassVar[list[str]] = [
         r"\b(ba/f3|baf3)\b",
         r"\b(mcf-?7|mda-mb-?453|bt-?474|sk-?br-?3|nci-h1781|calu-?3)\b",
     ]
 
-    ANIMAL_MODEL_PATTERNS = [
+    ANIMAL_MODEL_PATTERNS: ClassVar[list[str]] = [
         r"\b(balb/c\s+nude|athymic\s+nude|cd-1\s+mice|nude\s+mice|xenograft\s+models?)\b",
         r"\b(orthotopic\s+brain\s+metastasis\s+model|pdx\s+models?)\b",
     ]
 
-    EFFICACY_PATTERNS = [
+    EFFICACY_PATTERNS: ClassVar[list[tuple[str, str, str]]] = [
         (r"ic50(?:[\s:=]+)(\d+(?:\.\d+)?)\s*(nm|um|µm)", "IC50", "nM"),
         (r"(?:overall\s+response\s+rate|orr)(?:[\s:=]+)(\d+(?:\.\d+)?)\s*%", "ORR", "%"),
         (r"(?:tumor\s+growth\s+inhibition|tgi)(?:[\s:=]+)(\d+(?:\.\d+)?)\s*%", "TGI", "%"),
         (r"(\d+(?:\.\d+)?)(?:-fold|\s*fold)\s*(?:selectivity|more\s+potent)", "Selectivity Ratio", "fold_ratio"),
     ]
 
-    TOXICITY_PATTERNS = [
+    TOXICITY_PATTERNS: ClassVar[list[tuple[str, str, str | None]]] = [
         (r"grade\s*(?:>=|≥|3\s*or\s*higher|3\+?)\s*(?:diarrhea|diarrhoea)(?:[\s:=]+)(\d+(?:\.\d+)?)\s*%", "Grade 3+ Diarrhea Rate", "%"),
         (r"(?:dose\s+reduction|treatment\s+discontinuation)(?:[\s:=]+)(\d+(?:\.\d+)?)\s*%", "Dose Reduction Rate", "%"),
         (r"\b(dose-limiting\s+toxicity|dlt|rash|diarrhea|skin\s+toxicity)\b", "Adverse Event", None),
     ]
 
-    CNS_PATTERNS = [
+    CNS_PATTERNS: ClassVar[list[tuple[str, ExtractionCategory, str | None]]] = [
         (r"(?:brain-to-plasma|brain/plasma)\s*(?:ratio)?(?:\s+of|\s*[:=]|\s+)\s*(\d+(?:\.\d+)?)", ExtractionCategory.CNS_EXPOSURE, "ratio"),
         (r"\b(blood-brain\s+barrier\s+penetration|csf\s+penetration|cns\s+exposure)\b", ExtractionCategory.CNS_EXPOSURE, None),
         (r"(?:intracranial\s+orr|cns\s+response\s+rate)(?:\s+of|\s*[:=]|\s+)\s*(\d+(?:\.\d+)?)\s*%", ExtractionCategory.CNS_EFFICACY, "%"),
         (r"\b(intracranial\s+(?:activity|regression|efficacy)|brain\s+metastases\s+control)\b", ExtractionCategory.CNS_EFFICACY, None),
     ]
 
-    CLINICAL_OUTCOME_PATTERNS = [
+    CLINICAL_OUTCOME_PATTERNS: ClassVar[list[tuple[str, str, str]]] = [
         (r"(?:median\s+pfs|pfs)(?:\s+of|\s*[:=]|\s+)\s*(\d+(?:\.\d+)?)\s*(months?|mo)", "Median PFS", "months"),
         (r"(?:median\s+os|os)(?:\s+of|\s*[:=]|\s+)\s*(\d+(?:\.\d+)?)\s*(months?|mo)", "Median OS", "months"),
     ]
 
-    RESISTANCE_PATTERNS = [
+    RESISTANCE_PATTERNS: ClassVar[list[str]] = [
         r"\b(er\s+pathway\s+adaptation|estrogen\s+receptor\s+reactivation)\b",
         r"\b(secondary\s+gatekeeper\s+mutation|c805s|t790m)\b",
         r"\b(pi3k/akt\s+signaling\s+bypass|mapk\s+bypass)\b",
         r"\b(ferritin\s+light\s+chain|ftl|redox\s+adaptation)\b",
     ]
 
-    COMBINATION_PATTERNS = [
+    COMBINATION_PATTERNS: ClassVar[list[str]] = [
         r"\b(in\s+combination\s+with\s+(?:fulvestrant|trastuzumab|capecitabine|endocrine\s+therapy|cdk4/6\s+inhibitors?))\b",
         r"\b(synergistic\s+combination|combination\s+therapy|co-treatment)\b",
     ]
 
     @classmethod
-    def extract_from_article(cls, article: PubMedArticleRecord) -> List[ExtractedObservation]:
+    def extract_from_article(cls, article: PubMedArticleRecord) -> list[ExtractedObservation]:
         """
         Runs comprehensive extraction pipeline over title and abstract.
         Returns typed observations with location, confidence, and provenance.
         """
-        observations: List[ExtractedObservation] = []
+        observations: list[ExtractedObservation] = []
         full_text = f"{article.title}. {article.abstract}"
         citation = article.source_citation
 
@@ -407,7 +407,7 @@ class MultiDomainBiomedicalExtractor:
                     )
 
         # Remove redundant observations on same category and entity
-        unique_observations: List[ExtractedObservation] = []
+        unique_observations: list[ExtractedObservation] = []
         seen = set()
         for o in observations:
             key = (o.extraction_category, o.entity_text, o.source_location)

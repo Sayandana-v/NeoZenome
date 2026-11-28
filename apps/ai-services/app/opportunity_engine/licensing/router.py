@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -31,7 +30,7 @@ def get_licensing_service() -> OwnershipAndLicensingService:
 class UpdateLicensingStatusRequest(BaseModel):
     status: LicensingStatus
     rationale: str
-    verification_source: Optional[str] = None
+    verification_source: str | None = None
     is_verified: bool = False
     strict: bool = True
 
@@ -39,7 +38,7 @@ class UpdateLicensingStatusRequest(BaseModel):
 @router.get("/assets/{asset_id}", response_model=AssetOwnershipProfile)
 def get_asset_ownership_profile(
     asset_id: UUID,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
 ) -> AssetOwnershipProfile:
     """
     Returns the comprehensive ownership, corporate deal lineage, and patent intelligence
@@ -56,20 +55,20 @@ def get_asset_ownership_profile(
 
 
 class BatchPatentIngestRequest(BaseModel):
-    patents: List[PatentRecord]
+    patents: list[PatentRecord]
 
 
 class BatchPatentIngestResponse(BaseModel):
     total_submitted: int
     total_ingested: int
-    patents: List[PatentRecord]
+    patents: list[PatentRecord]
 
 
-@router.get("/assets/{asset_id}/patents", response_model=List[PatentRecord])
+@router.get("/assets/{asset_id}/patents", response_model=list[PatentRecord])
 def get_asset_patents(
     asset_id: UUID,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date"),
-) -> List[PatentRecord]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date"),
+) -> list[PatentRecord]:
     """Returns the patent portfolio for the asset."""
     profile = get_asset_ownership_profile(asset_id=asset_id, cutoff_date=cutoff_date)
     return profile.patents
@@ -128,18 +127,18 @@ def get_patent_route(patent_number: str) -> PatentRecord:
     return patent
 
 
-@router.get("/patents/family/{family_id}", response_model=List[PatentRecord])
-def get_patents_by_family_route(family_id: str) -> List[PatentRecord]:
+@router.get("/patents/family/{family_id}", response_model=list[PatentRecord])
+def get_patents_by_family_route(family_id: str) -> list[PatentRecord]:
     """Retrieves all patents in a patent family."""
     service = get_licensing_service()
     return service.get_patents_by_family(family_id)
 
 
-@router.get("/patents/claim-type/{claim_type}", response_model=List[PatentRecord])
+@router.get("/patents/claim-type/{claim_type}", response_model=list[PatentRecord])
 def get_patents_by_claim_type_route(
     claim_type: PatentClaimType,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
-) -> List[PatentRecord]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+) -> list[PatentRecord]:
     """
     Retrieves all patents classified with a given claim type
     (COMPOSITION_OF_MATTER, THERAPEUTIC_USE, FORMULATION, COMBINATION, BIOMARKER_CLAIMS).
@@ -156,13 +155,13 @@ def register_asset_profile(profile: AssetOwnershipProfile) -> AssetOwnershipProf
 
 
 class BatchDealIngestRequest(BaseModel):
-    deals: List[OwnershipAndDealEvent]
+    deals: list[OwnershipAndDealEvent]
 
 
 class BatchDealIngestResponse(BaseModel):
     total_submitted: int
     total_ingested: int
-    deals: List[OwnershipAndDealEvent]
+    deals: list[OwnershipAndDealEvent]
 
 
 @router.post("/deals", response_model=OwnershipAndDealEvent, status_code=status.HTTP_201_CREATED)
@@ -188,20 +187,20 @@ def batch_record_deals_route(req: BatchDealIngestRequest) -> BatchDealIngestResp
     )
 
 
-@router.get("/deals", response_model=List[OwnershipAndDealEvent])
+@router.get("/deals", response_model=list[OwnershipAndDealEvent])
 def list_deals(
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
-) -> List[OwnershipAndDealEvent]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+) -> list[OwnershipAndDealEvent]:
     """Retrieves all recorded public company events up to an optional cutoff date."""
     service = get_licensing_service()
     return service.get_all_deals(cutoff_date=cutoff_date)
 
 
-@router.get("/deals/by-type/{deal_type}", response_model=List[OwnershipAndDealEvent])
+@router.get("/deals/by-type/{deal_type}", response_model=list[OwnershipAndDealEvent])
 def get_deals_by_type_route(
     deal_type: DealType,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
-) -> List[OwnershipAndDealEvent]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+) -> list[OwnershipAndDealEvent]:
     """
     Retrieves public company events filtered by deal type:
     FUNDING, ACQUISITION, LICENSING, PARTNERSHIP, ASSET_TRANSFER,
@@ -211,11 +210,11 @@ def get_deals_by_type_route(
     return service.get_deal_events_by_type(deal_type=deal_type, cutoff_date=cutoff_date)
 
 
-@router.get("/assets/{asset_id}/deals", response_model=List[OwnershipAndDealEvent])
+@router.get("/assets/{asset_id}/deals", response_model=list[OwnershipAndDealEvent])
 def get_asset_deals(
     asset_id: UUID,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date"),
-) -> List[OwnershipAndDealEvent]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date"),
+) -> list[OwnershipAndDealEvent]:
     """Returns the corporate transaction and licensing alliance history for the asset."""
     profile = get_asset_ownership_profile(asset_id=asset_id, cutoff_date=cutoff_date)
     return profile.deal_history

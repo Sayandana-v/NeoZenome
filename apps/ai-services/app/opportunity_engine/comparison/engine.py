@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, List
 from app.opportunity_engine.data.fixtures import get_fixture_asset
 from app.opportunity_engine.domain.schemas import (
     AssetComparisonResult,
@@ -17,12 +16,12 @@ class OpportunityComparisonEngine:
     @classmethod
     def compare_assets(
         cls,
-        asset_ids: List[str],
+        asset_ids: list[str],
         target: str = "HER2",
         indication: str = "Breast Cancer",
         setting: str = "Metastatic",
     ) -> AssetComparisonResult:
-        assets: List[AssetIntelligence] = []
+        assets: list[AssetIntelligence] = []
         for aid in asset_ids:
             found = get_fixture_asset(aid)
             if found:
@@ -39,7 +38,7 @@ class OpportunityComparisonEngine:
             "Target Population: Zongertinib focuses on HER2-mutant non-amplified metastatic disease post-CDK4/6; Neratinib is established in HER2-amplified extended adjuvant settings.",
         ]
 
-        advantages: Dict[str, List[str]] = {}
+        advantages: dict[str, list[str]] = {}
         for a in assets:
             if a.id == "zongertinib":
                 advantages[a.id] = [
@@ -72,7 +71,7 @@ class OpportunityComparisonEngine:
                     f"Strategic action: {a.recommendation.action.value}",
                 ]
 
-        rec_summary: Dict[str, str] = {
+        rec_summary: dict[str, str] = {
             a.id: f"{a.recommendation.badge_text}: {a.recommendation.rationale}"
             for a in assets
         }

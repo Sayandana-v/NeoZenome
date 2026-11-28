@@ -1,35 +1,16 @@
-FROM node:20-alpine AS base
-RUN corepack enable
+FROM python:3.11-slim
 
-# ---- deps: install full workspace deps needed to build this service ----
-FROM base AS deps
-WORKDIR /repo
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
-COPY services/auth/package.json services/auth/package.json
-COPY config/eslint-config/package.json config/eslint-config/package.json
-COPY config/typescript-config/package.json config/typescript-config/package.json
-RUN pnpm install --frozen-lockfile --filter=@ai-rxos/auth...
+WORKDIR /app
 
-# ---- build ----
-FROM base AS build
-WORKDIR /repo
-COPY --from=deps /repo /repo
-COPY . .
-RUN pnpm --filter=@ai-rxos/auth build
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
-# ---- runtime ----
-FROM base AS runtime
-WORKDIR /repo
-ENV NODE_ENV=production
-RUN addgroup -S rxos && adduser -S rxos -G rxos
-COPY package.json pnpm-workspace.yaml pnpm-lock.yaml* ./
-COPY services/auth/package.json services/auth/package.json
-COPY config/eslint-config/package.json config/eslint-config/package.json
-COPY config/typescript-config/package.json config/typescript-config/package.json
-RUN pnpm install --frozen-lockfile --prod --filter=@ai-rxos/auth...
-COPY --from=build /repo/services/auth/package.json ./services/auth/package.json
-COPY --from=build /repo/services/auth/dist ./services/auth/dist
-USER rxos
-EXPOSE 8081
-ENV PORT=8081
-CMD ["node", "services/auth/dist/index.js"]
+COPY apps/ai-services/requirements.txt ./requirements.txt
+
+RUN python -m pip install --no-cache-dir --retries 5 --timeout 120 --disable-pip-version-check --index-url https://pypi.org/simple -r requirements.txt
+
+COPY apps/ai-services/ .
+
+EXPOSE 8090
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8090"]

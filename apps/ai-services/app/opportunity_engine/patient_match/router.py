@@ -1,15 +1,14 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
 from fastapi import APIRouter, Depends, Query
 
 from app.opportunity_engine.biology.router import get_biology_engine
 from app.opportunity_engine.clinical.router import get_clinical_engine
 from app.opportunity_engine.intelligence_47_49 import PatientMatchIntelligence
-from app.opportunity_engine.request_context import _trusted_tenant_id
 from app.opportunity_engine.kg.engine import OncologyKnowledgeGraphEngine
+from app.opportunity_engine.request_context import _trusted_tenant_id
 
 from .engine import PatientMatchEngine
 from .models import (
@@ -64,8 +63,8 @@ def get_asset_patient_match_intelligence(
     )
 
 
-@router.get("/benchmarks", response_model=List[AssetPatientMatchProfile])
-def list_benchmark_patient_match_profiles() -> List[AssetPatientMatchProfile]:
+@router.get("/benchmarks", response_model=list[AssetPatientMatchProfile])
+def list_benchmark_patient_match_profiles() -> list[AssetPatientMatchProfile]:
     """
     Returns population matching intelligence profiles for all canonical benchmark assets
     (Zongertinib, Tucatinib, Poziotinib, Neratinib, and OX-HER2-01).

@@ -2,29 +2,30 @@ import csv
 import io
 import json
 import time
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from app.database.neo4j import neo4j_manager
-from app.cypher import queries
-from app.schemas.nodes import NodeCreate
-from app.schemas.relationships import RelationshipCreate
-from app.schemas.imports import ImportJSONRequest, ImportResponse
-from app.services.version_service import VersionService
-from app.utils.logging import get_logger
+
 from app.core.canonical_security import CanonicalPrincipal
 from app.core.neo4j_security import tenant_scope
+from app.cypher import queries
+from app.database.neo4j import neo4j_manager
+from app.schemas.imports import ImportJSONRequest, ImportResponse
+from app.schemas.nodes import NodeCreate
+from app.schemas.relationships import RelationshipCreate
+from app.services.version_service import VersionService
+from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
 IMPORT_BATCH_SIZE = 500
 
-def _chunks(rows: List[Dict[str, Any]], size: int) -> List[List[Dict[str, Any]]]:
+def _chunks(rows: list[dict[str, Any]], size: int) -> list[list[dict[str, Any]]]:
     return [rows[i:i + size] for i in range(0, len(rows), size)]
 
 class ImportService:
     @staticmethod
-    def _parse_csv_nodes(content_str: str) -> List[NodeCreate]:
+    def _parse_csv_nodes(content_str: str) -> list[NodeCreate]:
         nodes = []
         reader = csv.DictReader(io.StringIO(content_str))
         for row in reader:
@@ -42,8 +43,8 @@ class ImportService:
             if row.get("metadata"):
                 try:
                     metadata = json.loads(row["metadata"])
-                except Exception:
-                    pass
+                except json.JSONDecodeError as exc:
+                    logger.warning("Invalid CSV metadata JSON; using empty metadata: %s", exc)
             
             nodes.append(NodeCreate(
                 label=row["label"].strip(),
@@ -56,7 +57,7 @@ class ImportService:
         return nodes
 
     @staticmethod
-    def _parse_csv_relationships(content_str: str) -> List[RelationshipCreate]:
+    def _parse_csv_relationships(content_str: str) -> list[RelationshipCreate]:
         relationships = []
         reader = csv.DictReader(io.StringIO(content_str))
         for row in reader:
@@ -99,11 +100,11 @@ class ImportService:
         # 2. Group rows by label/type (Cypher labels & rel-types can't be
         # parameterized, so each distinct group needs its own UNWIND call)
         # and write in chunks to bound transaction size.
-        nodes_by_label: Dict[str, List[Dict[str, Any]]] = {}
+        nodes_by_label: dict[str, list[dict[str, Any]]] = {}
         for node in req.nodes:
             node_id = str(node.id or uuid4())
-            created_at = (node.created_at or datetime.now(timezone.utc)).isoformat()
-            updated_at = (node.updated_at or datetime.now(timezone.utc)).isoformat()
+            created_at = (node.created_at or datetime.now(UTC)).isoformat()
+            updated_at = (node.updated_at or datetime.now(UTC)).isoformat()
             nodes_by_label.setdefault(node.label, []).append({
                 "id": node_id,
                 "name": node.name,
@@ -115,10 +116,10 @@ class ImportService:
                 "version": version_number,
             })
 
-        rels_by_type: Dict[str, List[Dict[str, Any]]] = {}
+        rels_by_type: dict[str, list[dict[str, Any]]] = {}
         for rel in req.relationships:
             rel_id = str(rel.id or uuid4())
-            created_at = (rel.created_at or datetime.now(timezone.utc)).isoformat()
+            created_at = (rel.created_at or datetime.now(UTC)).isoformat()
             rels_by_type.setdefault(rel.type, []).append({
                 "id": rel_id,
                 "from_node_id": str(rel.from_node_id),
@@ -178,13 +179,12 @@ class ImportService:
 
     @staticmethod
     async def import_csv(
-        nodes_csv_content: Optional[str],
-        relationships_csv_content: Optional[str],
-        description: Optional[str] = None,
+        nodes_csv_content: str | None,
+        relationships_csv_content: str | None,
+        description: str | None = None,
         *,
         principal: CanonicalPrincipal
     ) -> ImportResponse:
-        start_time = time.time()
         
         # 1. Parse CSV strings to lists of Pydantic models
         nodes = []

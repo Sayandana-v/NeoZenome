@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Dict, List, Optional
 from uuid import UUID
 
 from .models import (
@@ -31,14 +30,14 @@ class OwnershipAndLicensingService:
     """
 
     def __init__(self) -> None:
-        self._profiles_by_asset: Dict[UUID, AssetOwnershipProfile] = {}
+        self._profiles_by_asset: dict[UUID, AssetOwnershipProfile] = {}
         self._load_reference_fixtures()
 
     def get_ownership_profile(
         self,
         asset_id: UUID,
-        cutoff_date: Optional[date] = None,
-    ) -> Optional[AssetOwnershipProfile]:
+        cutoff_date: date | None = None,
+    ) -> AssetOwnershipProfile | None:
         """
         Retrieves asset ownership and IP profile.
         When cutoff_date is supplied, temporally filters deals and patents
@@ -59,8 +58,8 @@ class OwnershipAndLicensingService:
 
         # Reconstruct historical ownership state based on deals as of cutoff
         current_owner = base_profile.originator
-        former_owners: List[str] = []
-        partner: Optional[str] = None
+        former_owners: list[str] = []
+        partner: str | None = None
         licensing_status = (
             base_profile.licensing_status
             if not base_profile.deal_history
@@ -164,7 +163,7 @@ class OwnershipAndLicensingService:
         asset_id: UUID,
         status: LicensingStatus,
         rationale: str,
-        verification_source: Optional[str] = None,
+        verification_source: str | None = None,
         is_verified: bool = False,
         strict: bool = True,
     ) -> AssetOwnershipProfile:
@@ -205,17 +204,17 @@ class OwnershipAndLicensingService:
             profile.deal_history.append(deal)
         return deal
 
-    def batch_record_deal_events(self, deals: List[OwnershipAndDealEvent]) -> List[OwnershipAndDealEvent]:
+    def batch_record_deal_events(self, deals: list[OwnershipAndDealEvent]) -> list[OwnershipAndDealEvent]:
         """Batch records corporate deal events."""
         return [self.record_deal_event(d) for d in deals]
 
     def get_deal_events_by_type(
         self,
         deal_type: DealType,
-        cutoff_date: Optional[date] = None,
-    ) -> List[OwnershipAndDealEvent]:
+        cutoff_date: date | None = None,
+    ) -> list[OwnershipAndDealEvent]:
         """Retrieves all corporate deal events matching a specified deal type."""
-        matching: List[OwnershipAndDealEvent] = []
+        matching: list[OwnershipAndDealEvent] = []
         for profile in self._profiles_by_asset.values():
             for d in profile.deal_history:
                 if d.deal_type == deal_type or d.deal_type.value == deal_type.value:
@@ -225,11 +224,11 @@ class OwnershipAndLicensingService:
 
     def get_all_deals(
         self,
-        asset_id: Optional[UUID] = None,
-        cutoff_date: Optional[date] = None,
-    ) -> List[OwnershipAndDealEvent]:
+        asset_id: UUID | None = None,
+        cutoff_date: date | None = None,
+    ) -> list[OwnershipAndDealEvent]:
         """Retrieves all deals, optionally filtered by asset ID and temporal cutoff."""
-        results: List[OwnershipAndDealEvent] = []
+        results: list[OwnershipAndDealEvent] = []
         if asset_id:
             profile = self._profiles_by_asset.get(asset_id)
             if profile:
@@ -258,11 +257,11 @@ class OwnershipAndLicensingService:
                 profile.patents.append(patent)
         return patent
 
-    def batch_record_patents(self, patents: List[PatentRecord]) -> List[PatentRecord]:
+    def batch_record_patents(self, patents: list[PatentRecord]) -> list[PatentRecord]:
         """Batch records multiple patent records."""
         return [self.record_patent(p) for p in patents]
 
-    def get_patent(self, patent_number: str) -> Optional[PatentRecord]:
+    def get_patent(self, patent_number: str) -> PatentRecord | None:
         """Retrieves a patent by patent number across all assets."""
         for profile in self._profiles_by_asset.values():
             for p in profile.patents:
@@ -270,7 +269,7 @@ class OwnershipAndLicensingService:
                     return p
         return None
 
-    def get_patents_by_family(self, family_id: str) -> List[PatentRecord]:
+    def get_patents_by_family(self, family_id: str) -> list[PatentRecord]:
         """Retrieves all patents belonging to a patent family."""
         matching = []
         for profile in self._profiles_by_asset.values():
@@ -282,8 +281,8 @@ class OwnershipAndLicensingService:
     def get_patents_by_claim_type(
         self,
         claim_type: PatentClaimType,
-        cutoff_date: Optional[date] = None,
-    ) -> List[PatentRecord]:
+        cutoff_date: date | None = None,
+    ) -> list[PatentRecord]:
         """Retrieves all patents classified with a given claim type."""
         matching = []
         for profile in self._profiles_by_asset.values():

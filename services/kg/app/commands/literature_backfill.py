@@ -33,24 +33,23 @@ async def _run(args: argparse.Namespace) -> dict[str, object]:
         await store.initialize(database_url)
         principal = _principal()
         checkpoint = None if args.dry_run else CheckpointStore(Path(args.checkpoint))
-        async with literature_pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.literature_organization_id', $1, true)",
-                    str(principal.organization_id) if principal.organization_id else "",
-                )
-                await connection.execute(
-                    "SELECT set_config('app.literature_system_scope', $1, true)",
-                    "true" if principal.organization_id is None else "false",
-                )
-                result = await run_literature_backfill(
-                    CanonicalRepository(store),
-                    principal,
-                    connection,
-                    checkpoint,
-                    dry_run=args.dry_run,
-                    create_if_unresolved=args.create_if_unresolved,
-                )
+        async with literature_pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.literature_organization_id', $1, true)",
+                str(principal.organization_id) if principal.organization_id else "",
+            )
+            await connection.execute(
+                "SELECT set_config('app.literature_system_scope', $1, true)",
+                "true" if principal.organization_id is None else "false",
+            )
+            result = await run_literature_backfill(
+                CanonicalRepository(store),
+                principal,
+                connection,
+                checkpoint,
+                dry_run=args.dry_run,
+                create_if_unresolved=args.create_if_unresolved,
+            )
         return result.as_dict()
     finally:
         await literature_pool.close()

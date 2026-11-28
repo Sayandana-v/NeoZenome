@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -129,7 +128,7 @@ class StandardOfCareEvaluation(BaseModel):
 
     soc_regimen_name: str
     soc_efficacy_benchmark: str
-    soc_shortcomings: List[str] = Field(default_factory=list)
+    soc_shortcomings: list[str] = Field(default_factory=list)
     soc_market_share_pct: float = Field(ge=0.0, le=100.0)
     provenance: AssumptionProvenance
     source_citation: str
@@ -143,7 +142,7 @@ class UnmetNeedEvaluation(BaseModel):
 
     unmet_need_score: float = Field(ge=0.0, le=100.0)
     unmet_need_tier: CommercialUnmetNeedTier
-    drivers: List[str] = Field(default_factory=list)
+    drivers: list[str] = Field(default_factory=list)
     post_progression_prognosis: str
     provenance: AssumptionProvenance
     source_citation: str
@@ -169,7 +168,7 @@ class ClinicalDifferentiationEvaluation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     differentiation_score: float = Field(ge=0.0, le=100.0)
-    key_differentiators: List[str] = Field(default_factory=list)
+    key_differentiators: list[str] = Field(default_factory=list)
     commercial_moat: str
     provenance: AssumptionProvenance
 
@@ -303,14 +302,14 @@ class CommercialOpportunityProfile(BaseModel):
     potential_line_of_therapy_eval: PotentialLineOfTherapyEvaluation
     pricing_analogs: PricingAnalogsEvaluation
     pipeline_crowding: PipelineCrowdingEvaluation
-    market_expansion_opportunities: List[MarketExpansionScenario] = Field(default_factory=list)
+    market_expansion_opportunities: list[MarketExpansionScenario] = Field(default_factory=list)
 
     # Modeled Projections & Epistemic Audit
     modeled_revenue_projections: ModeledRevenueProjections
-    assumptions_audit: List[CommercialAssumptionRecord] = Field(default_factory=list)
+    assumptions_audit: list[CommercialAssumptionRecord] = Field(default_factory=list)
     has_unknown_assumptions: bool = False
     disclaimer: str = Field(default=COMMERCIAL_INTELLIGENCE_DISCLAIMER)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @model_validator(mode="after")
     def validate_commercial_confidence_and_provenance(self) -> CommercialOpportunityProfile:
@@ -338,7 +337,7 @@ class EvaluateCommercialRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     asset_id: str
-    asset_name: Optional[str] = None
+    asset_name: str | None = None
     target: str = "HER2"
     indication: str = "Non-Small Cell Lung Cancer"
     potential_line_of_therapy: str = "2L+ post-platinum / post-ADC"

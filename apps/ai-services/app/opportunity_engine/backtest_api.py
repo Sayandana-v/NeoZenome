@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Literal
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,7 +13,6 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from typing_extensions import Annotated
 
 from app.ml.models import ModelArtifact, StoredPrediction
 from app.ml.pipeline import ValidationPipeline
@@ -247,7 +246,7 @@ class BacktestResponse(BaseModel):
 
 
 def _eod(value: date) -> datetime:
-    return datetime.combine(value, time.max, tzinfo=timezone.utc)
+    return datetime.combine(value, time.max, tzinfo=UTC)
 
 
 def _resolve_models(
@@ -362,7 +361,7 @@ def _eligible_prediction(
     cutoff_end = _eod(request.cutoff)
     if prediction.prediction_timestamp.tzinfo is None:
         return None, None, ["Prediction timestamp is not timezone-aware."]
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     if prediction.prediction_timestamp > min(cutoff_end, now):
         return None, None, ["Prediction was created after the requested cutoff."]
     if prediction.prediction_cutoff is None or prediction.prediction_cutoff > request.cutoff:

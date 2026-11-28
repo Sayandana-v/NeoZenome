@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 import random
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 
 def _sigmoid(z: float) -> float:
@@ -23,7 +23,7 @@ def _sigmoid(z: float) -> float:
     return 1.0 / (1.0 + math.exp(-z_clamped))
 
 
-def _dot(a: List[float], b: List[float]) -> float:
+def _dot(a: list[float], b: list[float]) -> float:
     """Dot product of two vectors."""
     return sum(x * y for x, y in zip(a, b))
 
@@ -47,11 +47,11 @@ class LogisticRegressionModel:
         self.learning_rate = learning_rate
         self.max_iter = max_iter
         self.l2_penalty = l2_penalty
-        self.weights: List[float] = []
+        self.weights: list[float] = []
         self.intercept: float = 0.0
         self.n_features: int = 0
 
-    def fit(self, X: List[List[float]], y: List[float]) -> LogisticRegressionModel:
+    def fit(self, X: list[list[float]], y: list[float]) -> LogisticRegressionModel:
         if not X or not y:
             raise ValueError("Training dataset cannot be empty.")
         n_samples = len(X)
@@ -83,14 +83,14 @@ class LogisticRegressionModel:
 
         return self
 
-    def predict_proba(self, X: List[List[float]]) -> List[float]:
+    def predict_proba(self, X: list[list[float]]) -> list[float]:
         return [_sigmoid(self.intercept + _dot(self.weights, x)) for x in X]
 
-    def predict(self, X: List[List[float]], threshold: float = 0.5) -> List[int]:
+    def predict(self, X: list[list[float]], threshold: float = 0.5) -> list[int]:
         probas = self.predict_proba(X)
         return [1 if p >= threshold else 0 for p in probas]
 
-    def get_feature_importances(self, feature_names: List[str]) -> Dict[str, float]:
+    def get_feature_importances(self, feature_names: list[str]) -> dict[str, float]:
         """Returns normalized absolute magnitude of coefficients."""
         total_mag = sum(abs(w) for w in self.weights) or 1.0
         return {
@@ -98,7 +98,7 @@ class LogisticRegressionModel:
             for name, w in zip(feature_names, self.weights)
         }
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "learning_rate": self.learning_rate,
             "max_iter": self.max_iter,
@@ -109,7 +109,7 @@ class LogisticRegressionModel:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> LogisticRegressionModel:
+    def from_dict(cls, data: dict[str, Any]) -> LogisticRegressionModel:
         model = cls(
             learning_rate=data.get("learning_rate", 0.05),
             max_iter=data.get("max_iter", 300),
@@ -126,7 +126,7 @@ class SafetyMultiOutputLogisticRegression:
 
     def __init__(
         self,
-        target_names: List[str],
+        target_names: list[str],
         *,
         random_state: int = 42,
         max_iter: int = 500,
@@ -136,12 +136,12 @@ class SafetyMultiOutputLogisticRegression:
         self.random_state = random_state
         self.max_iter = max_iter
         self.C = C
-        self.estimators_: Dict[str, Any] = {}
+        self.estimators_: dict[str, Any] = {}
 
     def fit(
         self,
-        X: List[List[float]],
-        target_values: Dict[str, List[float]],
+        X: list[list[float]],
+        target_values: dict[str, list[float]],
     ) -> SafetyMultiOutputLogisticRegression:
         from sklearn.linear_model import LogisticRegression
 
@@ -163,7 +163,7 @@ class SafetyMultiOutputLogisticRegression:
             self.estimators_[target_name] = estimator
         return self
 
-    def predict_proba(self, X: List[List[float]]) -> Dict[str, List[float]]:
+    def predict_proba(self, X: list[list[float]]) -> dict[str, list[float]]:
         if not self.estimators_:
             raise ValueError("Safety multi-output model has not been fitted.")
         return {
@@ -179,11 +179,11 @@ class SafetyMultiOutputLogisticRegression:
 class DecisionTreeNode:
     def __init__(
         self,
-        feature_idx: Optional[int] = None,
-        threshold: Optional[float] = None,
-        left: Optional[DecisionTreeNode] = None,
-        right: Optional[DecisionTreeNode] = None,
-        value: Optional[float] = None,
+        feature_idx: int | None = None,
+        threshold: float | None = None,
+        left: DecisionTreeNode | None = None,
+        right: DecisionTreeNode | None = None,
+        value: float | None = None,
     ) -> None:
         self.feature_idx = feature_idx
         self.threshold = threshold
@@ -195,7 +195,7 @@ class DecisionTreeNode:
     def is_leaf(self) -> bool:
         return self.value is not None
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         if self.is_leaf:
             return {"value": self.value}
         return {
@@ -206,7 +206,7 @@ class DecisionTreeNode:
         }
 
     @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> DecisionTreeNode:
+    def from_dict(cls, d: dict[str, Any]) -> DecisionTreeNode:
         if "value" in d and d["value"] is not None:
             return cls(value=d["value"])
         return cls(
@@ -223,21 +223,21 @@ class DecisionTreeModel:
     def __init__(self, max_depth: int = 4, min_samples_split: int = 2) -> None:
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
-        self.root: Optional[DecisionTreeNode] = None
-        self.feature_importances_accum: Dict[int, float] = {}
+        self.root: DecisionTreeNode | None = None
+        self.feature_importances_accum: dict[int, float] = {}
 
     def fit(
         self,
-        X: List[List[float]],
-        y: List[float],
-        feature_indices: Optional[List[int]] = None,
+        X: list[list[float]],
+        y: list[float],
+        feature_indices: list[int] | None = None,
     ) -> DecisionTreeModel:
         self.feature_importances_accum = {}
         features = feature_indices or list(range(len(X[0])))
         self.root = self._build_tree(X, y, depth=0, feature_indices=features)
         return self
 
-    def _gini(self, y: List[float]) -> float:
+    def _gini(self, y: list[float]) -> float:
         if not y:
             return 0.0
         p = sum(y) / len(y)
@@ -245,10 +245,10 @@ class DecisionTreeModel:
 
     def _build_tree(
         self,
-        X: List[List[float]],
-        y: List[float],
+        X: list[list[float]],
+        y: list[float],
         depth: int,
-        feature_indices: List[int],
+        feature_indices: list[int],
     ) -> DecisionTreeNode:
         n_samples = len(X)
         if (
@@ -306,7 +306,7 @@ class DecisionTreeModel:
             right=right_child,
         )
 
-    def _predict_sample(self, node: DecisionTreeNode, x: List[float]) -> float:
+    def _predict_sample(self, node: DecisionTreeNode, x: list[float]) -> float:
         if node.is_leaf:
             return node.value or 0.5
         if node.feature_idx is not None and node.threshold is not None:
@@ -316,7 +316,7 @@ class DecisionTreeModel:
                 return self._predict_sample(node.right, x) if node.right else 0.5
         return node.value or 0.5
 
-    def predict_proba(self, X: List[List[float]]) -> List[float]:
+    def predict_proba(self, X: list[list[float]]) -> list[float]:
         if not self.root:
             return [0.5] * len(X)
         return [self._predict_sample(self.root, x) for x in X]
@@ -339,11 +339,11 @@ class RandomForestBaseline:
         self.max_depth = max_depth
         self.min_samples_split = min_samples_split
         self.seed = seed
-        self.trees: List[DecisionTreeModel] = []
+        self.trees: list[DecisionTreeModel] = []
         self.n_features: int = 0
-        self.feature_importances_: Dict[int, float] = {}
+        self.feature_importances_: dict[int, float] = {}
 
-    def fit(self, X: List[List[float]], y: List[float]) -> RandomForestBaseline:
+    def fit(self, X: list[list[float]], y: list[float]) -> RandomForestBaseline:
         if not X or not y:
             raise ValueError("Training dataset cannot be empty.")
         n_samples = len(X)
@@ -378,7 +378,7 @@ class RandomForestBaseline:
 
         return self
 
-    def predict_proba(self, X: List[List[float]]) -> List[float]:
+    def predict_proba(self, X: list[list[float]]) -> list[float]:
         if not self.trees:
             return [0.5] * len(X)
         all_tree_preds = [tree.predict_proba(X) for tree in self.trees]
@@ -388,17 +388,17 @@ class RandomForestBaseline:
             for i in range(len(X))
         ]
 
-    def predict(self, X: List[List[float]], threshold: float = 0.5) -> List[int]:
+    def predict(self, X: list[list[float]], threshold: float = 0.5) -> list[int]:
         return [1 if p >= threshold else 0 for p in self.predict_proba(X)]
 
-    def get_feature_importances(self, feature_names: List[str]) -> Dict[str, float]:
+    def get_feature_importances(self, feature_names: list[str]) -> dict[str, float]:
         total = sum(self.feature_importances_.values()) or 1.0
         return {
             name: round(self.feature_importances_.get(i, 0.0) / total, 4)
             for i, name in enumerate(feature_names)
         }
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "n_estimators": self.n_estimators,
             "max_depth": self.max_depth,
@@ -410,7 +410,7 @@ class RandomForestBaseline:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> RandomForestBaseline:
+    def from_dict(cls, data: dict[str, Any]) -> RandomForestBaseline:
         rf = cls(
             n_estimators=data.get("n_estimators", 10),
             max_depth=data.get("max_depth", 3),
@@ -438,13 +438,13 @@ class RegressionStump:
     """Single-split decision stump for fitting gradient residuals."""
 
     def __init__(self) -> None:
-        self.feature_idx: Optional[int] = None
-        self.threshold: Optional[float] = None
+        self.feature_idx: int | None = None
+        self.threshold: float | None = None
         self.left_value: float = 0.0
         self.right_value: float = 0.0
         self.gain: float = 0.0
 
-    def fit(self, X: List[List[float]], residuals: List[float]) -> RegressionStump:
+    def fit(self, X: list[list[float]], residuals: list[float]) -> RegressionStump:
         n_samples = len(X)
         best_sse = float("inf")
         total_var = sum(r**2 for r in residuals)
@@ -478,12 +478,12 @@ class RegressionStump:
 
         return self
 
-    def predict_one(self, x: List[float]) -> float:
+    def predict_one(self, x: list[float]) -> float:
         if self.feature_idx is None or self.threshold is None:
             return self.left_value
         return self.left_value if x[self.feature_idx] <= self.threshold else self.right_value
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "feature_idx": self.feature_idx,
             "threshold": self.threshold,
@@ -493,7 +493,7 @@ class RegressionStump:
         }
 
     @classmethod
-    def from_dict(cls, d: Dict[str, Any]) -> RegressionStump:
+    def from_dict(cls, d: dict[str, Any]) -> RegressionStump:
         stump = cls()
         stump.feature_idx = d.get("feature_idx")
         stump.threshold = d.get("threshold")
@@ -517,10 +517,10 @@ class GradientBoostingBaseline:
         self.n_estimators = n_estimators
         self.learning_rate = learning_rate
         self.base_log_odds: float = 0.0
-        self.stumps: List[RegressionStump] = []
-        self.feature_importances_: Dict[int, float] = {}
+        self.stumps: list[RegressionStump] = []
+        self.feature_importances_: dict[int, float] = {}
 
-    def fit(self, X: List[List[float]], y: List[float]) -> GradientBoostingBaseline:
+    def fit(self, X: list[list[float]], y: list[float]) -> GradientBoostingBaseline:
         if not X or not y:
             raise ValueError("Training dataset cannot be empty.")
         n_samples = len(X)
@@ -556,8 +556,8 @@ class GradientBoostingBaseline:
 
         return self
 
-    def predict_proba(self, X: List[List[float]]) -> List[float]:
-        results: List[float] = []
+    def predict_proba(self, X: list[list[float]]) -> list[float]:
+        results: list[float] = []
         for x in X:
             logit = self.base_log_odds
             for stump in self.stumps:
@@ -565,17 +565,17 @@ class GradientBoostingBaseline:
             results.append(_sigmoid(logit))
         return results
 
-    def predict(self, X: List[List[float]], threshold: float = 0.5) -> List[int]:
+    def predict(self, X: list[list[float]], threshold: float = 0.5) -> list[int]:
         return [1 if p >= threshold else 0 for p in self.predict_proba(X)]
 
-    def get_feature_importances(self, feature_names: List[str]) -> Dict[str, float]:
+    def get_feature_importances(self, feature_names: list[str]) -> dict[str, float]:
         total = sum(self.feature_importances_.values()) or 1.0
         return {
             name: round(self.feature_importances_.get(i, 0.0) / total, 4)
             for i, name in enumerate(feature_names)
         }
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "n_estimators": self.n_estimators,
             "learning_rate": self.learning_rate,
@@ -585,7 +585,7 @@ class GradientBoostingBaseline:
         }
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> GradientBoostingBaseline:
+    def from_dict(cls, data: dict[str, Any]) -> GradientBoostingBaseline:
         gb = cls(
             n_estimators=data.get("n_estimators", 15),
             learning_rate=data.get("learning_rate", 0.1),

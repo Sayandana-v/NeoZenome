@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Any
 
 REQUIRED_TARGETS = ("HER2", "ESR1")
@@ -122,8 +122,11 @@ def validate_gold_standard_dataset(manifest: Mapping[str, Any]) -> dict[str, Any
         failure_reason = record_map.get("failure_reason")
         if failure_reason is not None:
             failure_reason_text = str(failure_reason).strip()
-            if failure_reason_text and failure_reason_text.casefold() not in EXPLICIT_UNKNOWN_OUTCOMES:
-                if len(evidence_refs) == 0:
+            if (
+                failure_reason_text
+                and failure_reason_text.casefold() not in EXPLICIT_UNKNOWN_OUTCOMES
+                and len(evidence_refs) == 0
+            ):
                     raise DatasetValidationError(
                         f"records[{index}].failure_reason requires evidence references" 
                         " when it is not explicitly unknown"

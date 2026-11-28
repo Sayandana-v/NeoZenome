@@ -87,21 +87,21 @@ export async function getJwks(jwksUri: string): Promise<any> {
 }
 
 export async function forceRefreshJwks(jwksUri: string): Promise<any> {
-  try {
-    const body = await fetchWithRetry(jwksUri);
-    const ttl = DEFAULT_TTL;
-    const expiresAt = Date.now() + ttl;
-    inMemoryCache.set(jwksUri, { body, expiresAt });
-    const redis = await getRedis();
-    if (redis) {
-      try {
-        await redis.set(`jwks:${jwksUri}`, JSON.stringify({ body, expiresAt }), { EX: Math.floor(ttl / 1000) });
-      } catch (e) {}
+  const body = await fetchWithRetry(jwksUri);
+  const ttl = DEFAULT_TTL;
+  const expiresAt = Date.now() + ttl;
+  inMemoryCache.set(jwksUri, { body, expiresAt });
+  const redis = await getRedis();
+
+  if (redis) {
+    try {
+      await redis.set(`jwks:${jwksUri}`, JSON.stringify({ body, expiresAt }), { EX: Math.floor(ttl / 1000) });
+    } catch {
+      // Redis is an optional cache; retain the in-memory result if its write fails.
     }
-    return body;
-  } catch (e) {
-    throw e;
   }
+
+  return body;
 }
 
 // Background refresher: periodically scan in-memory cache and refresh near-expiry entries
@@ -122,7 +122,9 @@ export function startBackgroundRefresh(intervalMs = 30000) {
             if (redis) {
               try {
                 await redis.set(`jwks:${uri}`, JSON.stringify({ body, expiresAt }), { EX: Math.floor(DEFAULT_TTL / 1000) });
-              } catch (_e) {}
+              } catch {
+                // Redis is an optional cache; retain the in-memory result if its write fails.
+              }
             }
           } catch (e) {
             await recordAuditEvent({ action: 'jwks_refresh_failed', organizationId: null, resourceType: 'jwks', resourceId: uri, metadata: { error: String(e) } });
@@ -138,7 +140,7 @@ export function startBackgroundRefresh(intervalMs = 30000) {
 export function invalidateJwks(jwksUri: string) {
   inMemoryCache.delete(jwksUri);
   // best-effort remove from redis
-  getRedis().then((r) => { if (r) r.del(`jwks:${jwksUri}`).catch(() => {}); });
+  getRedis().then((r) => { if (r) r.del(`jwks:${jwksUri}`).catch(() => undefined); });
 }
 
 export default { getJwks, forceRefreshJwks, startBackgroundRefresh, invalidateJwks };

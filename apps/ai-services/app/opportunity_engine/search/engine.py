@@ -23,8 +23,6 @@ from __future__ import annotations
 import logging
 import re
 import time
-from typing import Any, Dict, List, Optional, Tuple
-from uuid import UUID
 
 from app.opportunity_engine.data.fixtures import list_fixture_assets
 from app.opportunity_engine.kg.engine import OncologyKnowledgeGraphEngine
@@ -38,7 +36,6 @@ from .models import (
     SearchQueryRequest,
     SearchResultItem,
     SearchTargetType,
-    StructuredConstraint,
     ValidatedParametricQuery,
 )
 from .parser import NaturalLanguageSearchParser
@@ -54,7 +51,7 @@ class SearchEngine:
     Trials, Publications, Companies, and Opportunities.
     """
 
-    def __init__(self, kg_engine: Optional[OncologyKnowledgeGraphEngine] = None) -> None:
+    def __init__(self, kg_engine: OncologyKnowledgeGraphEngine | None = None) -> None:
         self._kg_engine = kg_engine or OncologyKnowledgeGraphEngine()
         self._assets_cache = list_fixture_assets()
 
@@ -86,14 +83,14 @@ class SearchEngine:
                 parsed.structured_constraints.append(ec)
 
         # Step 3: Validate and compile safe parametric query
-        validated_sql: Optional[ValidatedParametricQuery] = None
+        validated_sql: ValidatedParametricQuery | None = None
         try:
             validated_sql = SqlCompilerAndValidator.compile_to_parametric_sql(parsed)
             parsed.is_validated = True
         except QueryValidationError as e:
             parsed.is_validated = False
             parsed.validation_errors.append(str(e))
-            logger.warning(f"Query validation failed: {str(e)}")
+            logger.warning(f"Query validation failed: {e!s}")
 
         # Step 4: Dispatch execution to target entity matcher
         dispatchers = {
@@ -143,13 +140,13 @@ class SearchEngine:
         intersection = q_tokens.intersection(d_tokens)
         return round(len(intersection) / len(q_tokens), 3)
 
-    def _search_assets(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_assets(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Asset search matching structured constraints and semantic terms."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
 
         for asset in self._assets_cache:
             score = 60.0
-            reasons: List[str] = []
+            reasons: list[str] = []
             structured_pass = True
             doc_text = f"{asset.name} {asset.target} {asset.primary_indication} {asset.modality} {asset.owner} " \
                        f"{asset.stage} {asset.key_attributes.get('Activity in HER2 mutants', '')}"
@@ -176,7 +173,7 @@ class SearchEngine:
                     )
                     if matched_disease:
                         score += 15.0
-                        reasons.append(f"Indication matched: {str(val)}")
+                        reasons.append(f"Indication matched: {val!s}")
                     else:
                         structured_pass = False
 
@@ -191,6 +188,26 @@ class SearchEngine:
                     if is_cns == bool(val):
                         score += 15.0
                         reasons.append(f"CNS activity criteria satisfied (Score {asset.biology_profile.cns_potential})")
+                    else:
+                        structured_pass = False
+                elif c.field == "clinical_evidence":
+                    evidence_items = [
+                        *asset.supporting_evidence,
+                        *getattr(asset, "contradicting_evidence", []),
+                    ]
+                    has_clinical_evidence = any(
+                        getattr(evidence, "source_type", None) == "clinical_trial"
+                        and bool(getattr(evidence, "is_verified", False))
+                        for evidence in evidence_items
+                    )
+
+                    if has_clinical_evidence == bool(val):
+                        score += 15.0
+                        reasons.append(
+                            "Verified clinical trial evidence present"
+                            if has_clinical_evidence
+                            else "No verified clinical trial evidence"
+                        )
                     else:
                         structured_pass = False
                 elif c.field == "company" or c.field == "owner":
@@ -242,9 +259,9 @@ class SearchEngine:
 
         return results
 
-    def _search_targets(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_targets(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Target search in KG nodes."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         target_nodes = self._kg_engine._nodes_by_type.get(KGNodeType.TARGET, [])
 
         for node in target_nodes:
@@ -277,9 +294,9 @@ class SearchEngine:
             )
         return results
 
-    def _search_indications(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_indications(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Indication / Disease search."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         dis_nodes = self._kg_engine._nodes_by_type.get(KGNodeType.DISEASE, []) + \
                     self._kg_engine._nodes_by_type.get(KGNodeType.INDICATION, [])
 
@@ -309,9 +326,9 @@ class SearchEngine:
             )
         return results
 
-    def _search_biomarkers(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_biomarkers(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Biomarker / Mutation search."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         nodes = self._kg_engine._nodes_by_type.get(KGNodeType.BIOMARKER, []) + \
                 self._kg_engine._nodes_by_type.get(KGNodeType.MUTATION, [])
 
@@ -341,9 +358,9 @@ class SearchEngine:
             )
         return results
 
-    def _search_trials(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_trials(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Clinical Trial search."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         trial_nodes = self._kg_engine._nodes_by_type.get(KGNodeType.TRIAL, [])
 
         for node in trial_nodes:
@@ -372,12 +389,15 @@ class SearchEngine:
             )
         return results
 
-    def _search_publications(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_publications(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes PubMed Publication search."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         pub_nodes = self._kg_engine._nodes_by_type.get(KGNodeType.PUBLICATION, [])
 
         for node in pub_nodes:
+            if node.properties.get("status") == "UNVERIFIED_DEVELOPMENT_FIXTURE":
+                continue
+
             text = f"{node.name} {node.display_label} {node.properties}"
             sim = self._compute_semantic_similarity(raw_query, text)
             score = 75.0 + (sim * 25.0)
@@ -390,7 +410,7 @@ class SearchEngine:
                     subtitle=node.display_label,
                     score=round(score, 1),
                     semantic_similarity=sim,
-                    match_reasons=[f"Peer-reviewed PubMed literature record: {node.name}"],
+                    match_reasons=[f"Publication record in the knowledge graph: {node.name}"],
                     attributes=node.properties,
                     evidence=[
                         SearchEvidenceProvenance(
@@ -403,9 +423,9 @@ class SearchEngine:
             )
         return results
 
-    def _search_companies(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_companies(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """Executes Company / Sponsor search."""
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         comp_nodes = self._kg_engine._nodes_by_type.get(KGNodeType.COMPANY, [])
 
         for node in comp_nodes:
@@ -434,12 +454,12 @@ class SearchEngine:
             )
         return results
 
-    def _search_opportunities(self, parsed: ParsedSearchQuery, raw_query: str) -> List[SearchResultItem]:
+    def _search_opportunities(self, parsed: ParsedSearchQuery, raw_query: str) -> list[SearchResultItem]:
         """
         Executes Strategic Opportunity search combining commercial potential,
         licensing signal, and differentiation.
         """
-        results: List[SearchResultItem] = []
+        results: list[SearchResultItem] = []
         assets = self._search_assets(parsed, raw_query)
 
         for item in assets:

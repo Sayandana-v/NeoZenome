@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 
@@ -51,7 +52,7 @@ class PatentIngestionProcessor:
             )
             if key in auth_context
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         claims["iat"] = now
         claims["exp"] = now + timedelta(minutes=5)
         return jwt.encode(claims, self.settings.jwt_secret, algorithm="HS256")
@@ -121,7 +122,7 @@ class PatentIngestionProcessor:
                 if source_id in completed_keys:
                     continue
                 try:
-                    retrieved_at = record.get("retrieved_at") or datetime.now(timezone.utc)
+                    retrieved_at = record.get("retrieved_at") or datetime.now(UTC)
                     if retrieved_at.tzinfo is None or retrieved_at.utcoffset() is None:
                         raise ValueError("patent retrieval timestamp must be timezone-aware")
                     metadata = dict(record.get("metadata") or {})

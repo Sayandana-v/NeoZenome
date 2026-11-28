@@ -7,9 +7,8 @@ logic while preserving the repository's temporal and provenance constraints.
 
 from __future__ import annotations
 
-import hashlib
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any, ClassVar
 
 from app.opportunity_engine.data.fixtures import list_fixture_assets
 from app.opportunity_engine.domain.schemas import AssetIntelligence
@@ -41,7 +40,7 @@ class LabelGenerator:
         "metabolic_adaptation",
     )
     OPPORTUNITY_SUCCESS_TARGET = "opportunity_success"
-    REQUIRED_LABELS = [
+    REQUIRED_LABELS: ClassVar[list[str]] = [
         "IND_achieved",
         "phase_I_success",
         "phase_II_success",
@@ -59,8 +58,8 @@ class LabelGenerator:
         asset: AssetIntelligence,
         target_name: str,
         prediction_cutoff: date,
-        tenant_id: Optional[str],
-        outcome_value: Optional[float],
+        tenant_id: str | None,
+        outcome_value: float | None,
         label_version: str = "v1",
         derivation_method: str = "prompt_30_label_derivation",
         confidence: float = 0.9,
@@ -97,12 +96,12 @@ class LabelGenerator:
     @classmethod
     def generate_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
         include_all_required_labels: bool = False,
-        label_names: Optional[List[str]] = None,
-    ) -> Dict[str, TargetLabel]:
+        label_names: list[str] | None = None,
+    ) -> dict[str, TargetLabel]:
         """Generate labels for an asset set.
 
         Legacy/default behavior returns one binary target per asset for compatibility
@@ -111,7 +110,7 @@ class LabelGenerator:
         outcomes remain None rather than being coerced to 0 or 1.
         """
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
 
         requested_names = list(label_names or [])
         if include_all_required_labels:
@@ -148,13 +147,13 @@ class LabelGenerator:
     @classmethod
     def generate_translational_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Preserve translational outcomes as unknown unless observed labels are supplied."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for asset in assets:
             label = cls._build_label_record(
                 asset,
@@ -174,15 +173,15 @@ class LabelGenerator:
     @classmethod
     def generate_clinical_success_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Preserve unknown clinical outcomes; stage is not a proxy for trial success."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for asset in assets:
-            outcomes: Dict[str, Optional[float]] = {
+            outcomes: dict[str, float | None] = {
                 "phase_II_success": None,
                 "phase_III_success": None,
                 "regulatory_success": None,
@@ -206,7 +205,7 @@ class LabelGenerator:
         return labels
 
     @staticmethod
-    def _safe_float(value: Any, default: Optional[float] = None) -> Optional[float]:
+    def _safe_float(value: Any, default: float | None = None) -> float | None:
         if value is None:
             return default
         try:
@@ -217,13 +216,13 @@ class LabelGenerator:
     @classmethod
     def generate_patient_response_labels_unknown(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Explicitly preserve missing patient-level outcomes as unknown."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for asset in assets:
             label = cls._build_label_record(
                 asset,
@@ -241,10 +240,10 @@ class LabelGenerator:
     @classmethod
     def generate_patient_response_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Explicitly preserve patient-response labels as unknown when no real outcome exists.
 
         This is the production-safe default. Synthetic or deterministic outcomes are only
@@ -261,11 +260,11 @@ class LabelGenerator:
     def generate_patient_response_test_labels(
         cls,
         prediction_cutoff: date,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Return fixed binary outcomes explicitly scoped to the Prompt 39 test fixture."""
         outcomes = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0]
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for index, outcome in enumerate(outcomes):
             entity_id = f"patient_response_test_{index + 1:02d}"
             labels[entity_id.lower()] = TargetLabel(
@@ -295,13 +294,13 @@ class LabelGenerator:
     @classmethod
     def generate_safety_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Retain unknown safety outcomes when no observed outcome source is available."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for asset in assets:
             label = cls._build_label_record(
                 asset,
@@ -321,13 +320,13 @@ class LabelGenerator:
     @classmethod
     def generate_safety_outcome_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Create unknown endpoint labels for unsupported/unobserved clinical outcomes."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, TargetLabel] = {}
+        labels: dict[str, TargetLabel] = {}
         for asset in assets:
             for target_name in cls.SAFETY_TARGETS:
                 label = cls._build_label_record(
@@ -349,8 +348,8 @@ class LabelGenerator:
     def generate_safety_test_labels(
         cls,
         prediction_cutoff: date,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, Dict[str, TargetLabel]]:
+        tenant_id: str | None = None,
+    ) -> dict[str, dict[str, TargetLabel]]:
         """Return fixed endpoint labels explicitly scoped to the Prompt 40 test fixture."""
         outcomes = {
             "grade_ge_3_ae": [0, 1] * 8,
@@ -359,7 +358,7 @@ class LabelGenerator:
             "organ_toxicity": [0, 0, 1, 0, 1, 1, 0, 1] * 2,
             "therapeutic_index_risk": [0, 1, 0, 0, 1, 1, 1, 0] * 2,
         }
-        labels: Dict[str, Dict[str, TargetLabel]] = {}
+        labels: dict[str, dict[str, TargetLabel]] = {}
         for index in range(16):
             entity_id = f"safety_test_{index + 1:02d}"
             labels[entity_id.lower()] = {}
@@ -392,10 +391,10 @@ class LabelGenerator:
     @classmethod
     def generate_cns_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Keep CNS efficacy unknown unless an explicitly observed outcome is available."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
         return {
@@ -427,13 +426,13 @@ class LabelGenerator:
     @classmethod
     def generate_resistance_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, Dict[str, TargetLabel]]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, dict[str, TargetLabel]]:
         """Keep resistance outcomes unknown unless explicitly observed, dated labels exist."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
-        labels: Dict[str, Dict[str, TargetLabel]] = {}
+        labels: dict[str, dict[str, TargetLabel]] = {}
         for asset in assets:
             labels[asset.id.lower()] = {}
             for target_name in cls.RESISTANCE_TARGETS:
@@ -464,10 +463,10 @@ class LabelGenerator:
     @classmethod
     def generate_opportunity_labels(
         cls,
-        assets: List[AssetIntelligence],
-        prediction_cutoff: Optional[date] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Dict[str, TargetLabel]:
+        assets: list[AssetIntelligence],
+        prediction_cutoff: date | None = None,
+        tenant_id: str | None = None,
+    ) -> dict[str, TargetLabel]:
         """Keep opportunity success unknown until an explicit observed label is stored."""
         cutoff = prediction_cutoff or cls.DEFAULT_PREDICTION_CUTOFF
         return {
@@ -529,7 +528,7 @@ class DatasetBuilder:
     )
     MINIMUM_LABELLED_ROWS = 20
     MINIMUM_ROWS_PER_CLASS = 5
-    OPPORTUNITY_SIGNAL_FEATURES = {
+    OPPORTUNITY_SIGNAL_FEATURES: ClassVar[dict[str, tuple[str, ...]]] = {
         "biology": (
             "target_selectivity_score",
             "biochemical_potency_score",
@@ -582,23 +581,23 @@ class DatasetBuilder:
         }
     )
 
-    def __init__(self, feature_store: Optional[FeatureStore] = None) -> None:
+    def __init__(self, feature_store: FeatureStore | None = None) -> None:
         self.feature_store = feature_store or FeatureStore()
 
-    def _resolve_cutoff(self, cutoff_date: Optional[date], default: date) -> date:
+    def _resolve_cutoff(self, cutoff_date: date | None, default: date) -> date:
         return cutoff_date or default
 
-    def _select_feature_records(self, asset_id: str, cutoff: date, tenant_id: Optional[str] = None) -> Dict[str, Optional[float]]:
+    def _select_feature_records(self, asset_id: str, cutoff: date, tenant_id: str | None = None) -> dict[str, float | None]:
         feature_rows = self.feature_store.get_feature_records_for_asset(asset_id, tenant_id=tenant_id)
-        selected: Dict[str, Optional[float]] = {}
+        selected: dict[str, float | None] = {}
         for row in feature_rows:
             if row.prediction_cutoff and row.prediction_cutoff <= cutoff:
                 selected[row.feature_name] = row.value
         return selected or {}
 
-    def _select_label_records(self, asset_id: str, cutoff: date, tenant_id: Optional[str] = None) -> Dict[str, Optional[float]]:
+    def _select_label_records(self, asset_id: str, cutoff: date, tenant_id: str | None = None) -> dict[str, float | None]:
         labels = self.feature_store.get_feature_records_for_asset(asset_id, tenant_id=tenant_id, feature_name_prefix="label_")
-        selected: Dict[str, Optional[float]] = {}
+        selected: dict[str, float | None] = {}
         for row in labels:
             if row.prediction_cutoff and row.prediction_cutoff <= cutoff:
                 selected[row.feature_name] = row.value
@@ -622,10 +621,10 @@ class DatasetBuilder:
         entity_id: str,
         feature_names: tuple[str, ...],
         prediction_cutoff: date,
-        tenant_id: Optional[str],
-    ) -> tuple[Dict[str, Optional[float]], Dict[str, Dict[str, Any]]]:
-        selected: Dict[str, Optional[float]] = {name: None for name in feature_names}
-        selected_records: Dict[str, FeatureRecord] = {}
+        tenant_id: str | None,
+    ) -> tuple[dict[str, float | None], dict[str, dict[str, Any]]]:
+        selected: dict[str, float | None] = {name: None for name in feature_names}
+        selected_records: dict[str, FeatureRecord] = {}
         for record in self.feature_store.get_feature_records_for_asset(
             entity_id,
             tenant_id=tenant_id,
@@ -650,7 +649,7 @@ class DatasetBuilder:
             ) > (previous.prediction_cutoff, previous.observation_date):
                 selected_records[record.feature_name] = record
 
-        provenance: Dict[str, Dict[str, Any]] = {}
+        provenance: dict[str, dict[str, Any]] = {}
         for name, record in selected_records.items():
             value = record.value
             selected[name] = (
@@ -667,8 +666,8 @@ class DatasetBuilder:
         target_name: str,
         prediction_cutoff: date,
         dataset_cutoff: date,
-        tenant_id: Optional[str],
-    ) -> Optional[FeatureRecord]:
+        tenant_id: str | None,
+    ) -> FeatureRecord | None:
         eligible = [
             record
             for record in self.feature_store.get_feature_records_for_asset(
@@ -688,7 +687,7 @@ class DatasetBuilder:
         )
 
     @classmethod
-    def _binary_labels_are_sufficient(cls, values: List[Optional[float]]) -> bool:
+    def _binary_labels_are_sufficient(cls, values: list[float | None]) -> bool:
         known = [value for value in values if value in (0.0, 1.0)]
         return (
             len(known) >= cls.MINIMUM_LABELLED_ROWS
@@ -700,10 +699,10 @@ class DatasetBuilder:
         self,
         name: str = "cns_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
-        prediction_cutoff: Optional[date] = None,
+        prediction_cutoff: date | None = None,
     ) -> MLDataset:
         """Build a cutoff-safe CNS dataset; measured activity is never relabeled as predicted potential."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
@@ -720,7 +719,7 @@ class DatasetBuilder:
         from app.opportunity_engine.cns.engine import CNSIntelligenceEngine
 
         cns_engine = CNSIntelligenceEngine()
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
         label_versions: set[str] = set()
         for asset in assets:
             feature_values, feature_provenance = self._select_historical_features(
@@ -889,10 +888,10 @@ class DatasetBuilder:
         self,
         name: str = "resistance_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
-        prediction_cutoff: Optional[date] = None,
+        prediction_cutoff: date | None = None,
     ) -> MLDataset:
         """Build a point-in-time resistance dataset from explicit observed mechanism labels only."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
@@ -901,7 +900,9 @@ class DatasetBuilder:
             raise ValueError("Resistance prediction cutoff cannot be later than the dataset cutoff.")
 
         assets = list_fixture_assets()
-        from app.opportunity_engine.resistance.engine import ResistanceIntelligenceEngine
+        from app.opportunity_engine.resistance.engine import (
+            ResistanceIntelligenceEngine,
+        )
 
         resistance_engine = ResistanceIntelligenceEngine()
         canonical_profiles = {
@@ -913,8 +914,8 @@ class DatasetBuilder:
             prediction_cutoff=feature_cutoff,
             tenant_id=tenant_id,
         )
-        records: List[DatasetRecord] = []
-        target_counts: Dict[str, Dict[str, int]] = {
+        records: list[DatasetRecord] = []
+        target_counts: dict[str, dict[str, int]] = {
             target: {"0": 0, "1": 0} for target in LabelGenerator.RESISTANCE_TARGETS
         }
         label_versions: set[str] = set()
@@ -925,8 +926,8 @@ class DatasetBuilder:
                 feature_cutoff,
                 tenant_id,
             )
-            resistance_labels: Dict[str, Optional[float]] = {}
-            label_provenance: Dict[str, Dict[str, Any]] = {}
+            resistance_labels: dict[str, float | None] = {}
+            label_provenance: dict[str, dict[str, Any]] = {}
             for target_name in LabelGenerator.RESISTANCE_TARGETS:
                 label_record = self._select_observed_label(
                     asset.id,
@@ -1045,10 +1046,10 @@ class DatasetBuilder:
         self,
         name: str = "opportunity_ranking_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
-        prediction_cutoff: Optional[date] = None,
+        prediction_cutoff: date | None = None,
     ) -> MLDataset:
         """Build a point-in-time ranking dataset without deriving labels or imputing unknown signals."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
@@ -1067,10 +1068,10 @@ class DatasetBuilder:
             for names in self.OPPORTUNITY_SIGNAL_FEATURES.values()
             for feature_name in names
         ]
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
         label_versions: set[str] = set()
         for asset in assets:
-            selected_records: Dict[str, FeatureRecord] = {}
+            selected_records: dict[str, FeatureRecord] = {}
             for feature_record in self.feature_store.get_feature_records_for_asset(
                 asset.id,
                 tenant_id=tenant_id,
@@ -1093,11 +1094,11 @@ class DatasetBuilder:
                 ) > (current.prediction_cutoff, current.observation_date):
                     selected_records[feature_record.feature_name] = feature_record
 
-            feature_values: Dict[str, Optional[float]] = {
+            feature_values: dict[str, float | None] = {
                 feature_name: None for feature_name in feature_names
             }
-            feature_provenance: Dict[str, Dict[str, Any]] = {}
-            upstream_signals: Dict[str, Dict[str, Dict[str, Any]]] = {}
+            feature_provenance: dict[str, dict[str, Any]] = {}
+            upstream_signals: dict[str, dict[str, dict[str, Any]]] = {}
             for signal_name, signal_feature_names in self.OPPORTUNITY_SIGNAL_FEATURES.items():
                 upstream_signals[signal_name] = {}
                 for feature_name in signal_feature_names:
@@ -1244,7 +1245,7 @@ class DatasetBuilder:
         name: str = "oncology_opportunity_v1",
         version: str = "1.0.0",
         target_name: str = "opportunity_pursuit_success",
-        cutoff_date: Optional[date] = None,
+        cutoff_date: date | None = None,
         train_ratio: float = 0.6,
         val_ratio: float = 0.2,
         test_ratio: float = 0.2,
@@ -1252,7 +1253,7 @@ class DatasetBuilder:
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
         assets = list_fixture_assets()
         labels = LabelGenerator.generate_labels(assets, prediction_cutoff=cutoff)
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
 
         feature_names = [f.name for f in self.feature_store.CANONICAL_FEATURES]
         for asset in assets:
@@ -1340,10 +1341,10 @@ class DatasetBuilder:
         self,
         name: str = "biology_translational_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
-        prediction_cutoff: Optional[date] = None,
+        prediction_cutoff: date | None = None,
     ) -> MLDataset:
         """Build a point-in-time translational dataset from observed, tenant-scoped records."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
@@ -1357,7 +1358,7 @@ class DatasetBuilder:
             tenant_id=tenant_id,
         )
         feature_names = [definition.name for definition in self.feature_store.TRANSLATIONAL_FEATURES]
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
         label_versions: set[str] = set()
         for asset in assets:
             feature_values, feature_provenance = self._select_historical_features(
@@ -1437,10 +1438,10 @@ class DatasetBuilder:
         self,
         name: str = "clinical_success_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
-        prediction_cutoff: Optional[date] = None,
+        prediction_cutoff: date | None = None,
     ) -> MLDataset:
         """Build multi-outcome clinical data from point-in-time features and observed outcomes."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
@@ -1460,15 +1461,15 @@ class DatasetBuilder:
             "regulatory_success",
             "failure_probability",
         ]
-        records: List[DatasetRecord] = []
-        target_labels: Dict[str, List[Optional[float]]] = {target: [] for target in clinical_targets}
+        records: list[DatasetRecord] = []
+        target_labels: dict[str, list[float | None]] = {target: [] for target in clinical_targets}
         label_versions: set[str] = set()
         for asset in assets:
             feature_values, feature_provenance = self._select_historical_features(
                 asset.id, tuple(feature_names), feature_cutoff, tenant_id
             )
-            observed_labels: Dict[str, Optional[float]] = {}
-            label_provenance: Dict[str, Dict[str, Any]] = {}
+            observed_labels: dict[str, float | None] = {}
+            label_provenance: dict[str, dict[str, Any]] = {}
             for target in clinical_targets:
                 label_record = self._select_observed_label(
                     asset.id, target, feature_cutoff, cutoff, tenant_id
@@ -1552,8 +1553,8 @@ class DatasetBuilder:
         self,
         name: str = "patient_response_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
         test_only_fixture: bool = False,
     ) -> MLDataset:
@@ -1564,7 +1565,7 @@ class DatasetBuilder:
         """
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
         feature_names = [definition.name for definition in self.feature_store.PATIENT_RESPONSE_FEATURES]
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
 
         if test_only_fixture:
             labels = LabelGenerator.generate_patient_response_test_labels(cutoff, tenant_id=tenant_id)
@@ -1696,21 +1697,21 @@ class DatasetBuilder:
         self,
         name: str = "safety_v1",
         version: str = "1.0.0",
-        cutoff_date: Optional[date] = None,
-        tenant_id: Optional[str] = None,
+        cutoff_date: date | None = None,
+        tenant_id: str | None = None,
         *,
         test_only_fixture: bool = False,
     ) -> MLDataset:
         """Build a point-in-time safety dataset; synthetic labels are test-only."""
         cutoff = self._resolve_cutoff(cutoff_date, date.today())
         feature_names = [definition.name for definition in self.feature_store.SAFETY_FEATURES]
-        records: List[DatasetRecord] = []
+        records: list[DatasetRecord] = []
 
         if test_only_fixture:
             labels = LabelGenerator.generate_safety_test_labels(cutoff, tenant_id=tenant_id)
             for index in range(len(labels)):
                 entity_id = f"safety_test_{index + 1:02d}"
-                feature_values: Dict[str, Optional[float]] = {
+                feature_values: dict[str, float | None] = {
                     feature_name: (
                         None
                         if index < 12 and (index + feature_index) % 7 == 0

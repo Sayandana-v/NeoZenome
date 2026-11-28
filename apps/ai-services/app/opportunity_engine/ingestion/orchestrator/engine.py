@@ -3,15 +3,14 @@ from __future__ import annotations
 import asyncio
 import logging
 import traceback
-from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable, Dict, List, Optional
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from .dedup import IngestionDeduplicator
 from .dlq import DeadLetterQueueService
 from .models import (
-    DeadLetterRecord,
-    DeadLetterStatus,
     IngestionItem,
     IngestionPipeline,
     IngestionRunRecord,
@@ -19,7 +18,6 @@ from .models import (
     IngestionTelemetry,
     PipelineSchedule,
     PipelineStatus,
-    QualityValidationStatus,
     RetryPolicy,
     Watermark,
 )
@@ -31,7 +29,7 @@ logger = logging.getLogger(__name__)
 
 # Type aliases for pipeline callbacks
 # Fetcher: (watermark_timestamp: Optional[datetime], limit: int) -> Awaitable[List[IngestionItem]]
-FetcherCallback = Callable[[Optional[datetime], int], Awaitable[List[IngestionItem]]]
+FetcherCallback = Callable[[datetime | None, int], Awaitable[list[IngestionItem]]]
 # Processor: (item: IngestionItem) -> Awaitable[Any]
 ProcessorCallback = Callable[[IngestionItem], Awaitable[Any]]
 
@@ -50,17 +48,17 @@ class AsyncIngestionOrchestrator:
 
     def __init__(
         self,
-        dlq_service: Optional[DeadLetterQueueService] = None,
-        deduplicator: Optional[IngestionDeduplicator] = None,
+        dlq_service: DeadLetterQueueService | None = None,
+        deduplicator: IngestionDeduplicator | None = None,
     ) -> None:
         self.dlq = dlq_service or DeadLetterQueueService()
         self.deduplicator = deduplicator or IngestionDeduplicator()
 
-        self._pipelines: Dict[str, IngestionPipeline] = {}
-        self._fetchers: Dict[str, FetcherCallback] = {}
-        self._processors: Dict[str, ProcessorCallback] = {}
-        self._runs_by_id: Dict[UUID, IngestionRunRecord] = {}
-        self._runs_by_pipeline: Dict[str, List[UUID]] = {}
+        self._pipelines: dict[str, IngestionPipeline] = {}
+        self._fetchers: dict[str, FetcherCallback] = {}
+        self._processors: dict[str, ProcessorCallback] = {}
+        self._runs_by_id: dict[UUID, IngestionRunRecord] = {}
+        self._runs_by_pipeline: dict[str, list[UUID]] = {}
         self._lock = asyncio.Lock()
 
         # Seed reference pipelines
@@ -68,7 +66,7 @@ class AsyncIngestionOrchestrator:
 
     def _bootstrap_default_pipelines(self) -> None:
         """Initializes default reference pipelines for primary evidence sources."""
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         defaults = [
             ("pubmed", "PubMed Oncology Evidence Ingestion", "PubMed", 3600),
             ("clinicaltrials", "ClinicalTrials.gov Protocol & Status Ingestion", "ClinicalTrials.gov", 7200),
@@ -101,8 +99,8 @@ class AsyncIngestionOrchestrator:
     def register_pipeline(
         self,
         pipeline: IngestionPipeline,
-        fetcher: Optional[FetcherCallback] = None,
-        processor: Optional[ProcessorCallback] = None,
+        fetcher: FetcherCallback | None = None,
+        processor: ProcessorCallback | None = None,
     ) -> IngestionPipeline:
         """Registers a pipeline with optional custom fetcher and processor callbacks."""
         self._pipelines[pipeline.id] = pipeline
@@ -112,10 +110,10 @@ class AsyncIngestionOrchestrator:
             self._processors[pipeline.id] = processor
         return pipeline
 
-    def get_pipeline(self, pipeline_id: str) -> Optional[IngestionPipeline]:
+    def get_pipeline(self, pipeline_id: str) -> IngestionPipeline | None:
         return self._pipelines.get(pipeline_id)
 
-    def list_pipelines(self) -> List[IngestionPipeline]:
+    def list_pipelines(self) -> list[IngestionPipeline]:
         return list(self._pipelines.values())
 
     def update_pipeline_schedule(
@@ -128,20 +126,20 @@ class AsyncIngestionOrchestrator:
             raise KeyError(f"Pipeline '{pipeline_id}' not found.")
         pipeline.schedule = schedule
         if schedule.interval_seconds and not schedule.next_run_at:
-            pipeline.schedule.next_run_at = datetime.now(timezone.utc) + timedelta(seconds=schedule.interval_seconds)
-        pipeline.updated_at = datetime.now(timezone.utc)
+            pipeline.schedule.next_run_at = datetime.now(UTC) + timedelta(seconds=schedule.interval_seconds)
+        pipeline.updated_at = datetime.now(UTC)
         return pipeline
 
     # ==========================================================================
     # Scheduling & Execution Loop
     # ==========================================================================
 
-    async def run_scheduled_due(self) -> List[IngestionRunRecord]:
+    async def run_scheduled_due(self) -> list[IngestionRunRecord]:
         """
         Evaluates active pipeline schedules and triggers any runs that are currently due.
         """
-        now = datetime.now(timezone.utc)
-        due_runs: List[IngestionRunRecord] = []
+        now = datetime.now(UTC)
+        due_runs: list[IngestionRunRecord] = []
 
         for pipe in self._pipelines.values():
             if not pipe.schedule.is_enabled:
@@ -150,9 +148,7 @@ class AsyncIngestionOrchestrator:
                 continue
 
             is_due = False
-            if pipe.schedule.next_run_at and pipe.schedule.next_run_at <= now:
-                is_due = True
-            elif pipe.schedule.interval_seconds and not pipe.schedule.next_run_at:
+            if pipe.schedule.next_run_at and pipe.schedule.next_run_at <= now or pipe.schedule.interval_seconds and not pipe.schedule.next_run_at:
                 is_due = True
 
             if is_due:
@@ -181,9 +177,9 @@ class AsyncIngestionOrchestrator:
         pipeline_id: str,
         incremental: bool = True,
         triggered_by: str = "MANUAL",
-        items_override: Optional[List[IngestionItem]] = None,
-        fetcher_override: Optional[FetcherCallback] = None,
-        processor_override: Optional[ProcessorCallback] = None,
+        items_override: list[IngestionItem] | None = None,
+        fetcher_override: FetcherCallback | None = None,
+        processor_override: ProcessorCallback | None = None,
     ) -> IngestionRunRecord:
         """
         Executes an ingestion run for a pipeline.
@@ -199,7 +195,7 @@ class AsyncIngestionOrchestrator:
             pipeline_id=pipeline_id,
             triggered_by=triggered_by,
             status=IngestionRunStatus.RUNNING,
-            started_at=datetime.now(timezone.utc),
+            started_at=datetime.now(UTC),
             watermark_start=pipeline.watermark.last_processed_timestamp,
             telemetry=IngestionTelemetry(),
         )
@@ -207,7 +203,7 @@ class AsyncIngestionOrchestrator:
         self._runs_by_pipeline.setdefault(pipeline_id, []).append(run.id)
 
         pipeline.status = PipelineStatus.RUNNING
-        pipeline.updated_at = datetime.now(timezone.utc)
+        pipeline.updated_at = datetime.now(UTC)
 
         start_time = asyncio.get_event_loop().time()
 
@@ -227,7 +223,7 @@ class AsyncIngestionOrchestrator:
                 items = []
 
             run.telemetry.items_fetched = len(items)
-            max_seen_timestamp: Optional[datetime] = None
+            max_seen_timestamp: datetime | None = None
 
             # 2. Process each item through Quality Gate, Deduplication, and Retry Processor
             for item in items:
@@ -333,7 +329,7 @@ class AsyncIngestionOrchestrator:
             if max_seen_timestamp:
                 pipeline.watermark.last_processed_timestamp = max_seen_timestamp
                 pipeline.watermark.high_watermark_value = max_seen_timestamp.isoformat()
-                pipeline.watermark.updated_at = datetime.now(timezone.utc)
+                pipeline.watermark.updated_at = datetime.now(UTC)
                 run.watermark_end = max_seen_timestamp
 
             # 4. Resolve Overall Run Status
@@ -353,11 +349,11 @@ class AsyncIngestionOrchestrator:
         finally:
             end_time = asyncio.get_event_loop().time()
             run.telemetry.duration_seconds = round(end_time - start_time, 4)
-            run.completed_at = datetime.now(timezone.utc)
+            run.completed_at = datetime.now(UTC)
 
             if pipeline.status != PipelineStatus.ERROR:
                 pipeline.status = PipelineStatus.IDLE
-            pipeline.updated_at = datetime.now(timezone.utc)
+            pipeline.updated_at = datetime.now(UTC)
 
         return run
 
@@ -378,7 +374,7 @@ class AsyncIngestionOrchestrator:
             item_id=dlq_record.item_id,
             source=dlq_record.source,
             payload=dlq_record.payload,
-            timestamp=datetime.now(timezone.utc),
+            timestamp=datetime.now(UTC),
         )
 
         run = await self.trigger_pipeline_run(
@@ -399,14 +395,14 @@ class AsyncIngestionOrchestrator:
     # Observability & Metrics
     # ==========================================================================
 
-    def get_run(self, run_id: UUID) -> Optional[IngestionRunRecord]:
+    def get_run(self, run_id: UUID) -> IngestionRunRecord | None:
         return self._runs_by_id.get(run_id)
 
     def list_runs(
         self,
-        pipeline_id: Optional[str] = None,
+        pipeline_id: str | None = None,
         limit: int = 50,
-    ) -> List[IngestionRunRecord]:
+    ) -> list[IngestionRunRecord]:
         if pipeline_id:
             run_ids = self._runs_by_pipeline.get(pipeline_id, [])
             records = [self._runs_by_id[rid] for rid in run_ids if rid in self._runs_by_id]
@@ -416,7 +412,7 @@ class AsyncIngestionOrchestrator:
         records.sort(key=lambda r: r.started_at, reverse=True)
         return records[:limit]
 
-    def get_observability_metrics(self) -> Dict[str, Any]:
+    def get_observability_metrics(self) -> dict[str, Any]:
         """Calculates system-wide and per-pipeline telemetry metrics."""
         total_runs = len(self._runs_by_id)
         succeeded_runs = sum(1 for r in self._runs_by_id.values() if r.status == IngestionRunStatus.COMPLETED)
@@ -467,7 +463,7 @@ class AsyncIngestionOrchestrator:
             "pipelines": pipeline_summaries,
         }
 
-    def get_health_status(self) -> Dict[str, Any]:
+    def get_health_status(self) -> dict[str, Any]:
         """Provides a health evaluation flagging degraded or error states."""
         unhealthy_pipelines = [
             pid for pid, p in self._pipelines.items()
@@ -480,5 +476,5 @@ class AsyncIngestionOrchestrator:
             "status": "HEALTHY" if is_healthy else "DEGRADED",
             "unhealthy_pipelines": unhealthy_pipelines,
             "pending_dlq_count": pending_dlq,
-            "checked_at": datetime.now(timezone.utc).isoformat(),
+            "checked_at": datetime.now(UTC).isoformat(),
         }

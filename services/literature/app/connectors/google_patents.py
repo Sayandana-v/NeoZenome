@@ -5,12 +5,11 @@ import json
 import re
 import threading
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
 import httpx
-
 
 _RATE_LOCK = threading.Lock()
 _LAST_REQUEST_AT = 0.0
@@ -115,7 +114,7 @@ class GooglePatentsConnector:
         if not title:
             raise ValueError("Google Patents result has no title")
 
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         url = f"{self.base_url}/patent/{source_id}/en"
         family_metadata = patent.get("family_metadata")
         family_identifier = None

@@ -1,11 +1,12 @@
-from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
 from app.core.canonical_security import CanonicalPrincipal, get_canonical_principal
 from app.schemas.relationships import (
-    RelationshipCreate,
-    RelationshipResponse,
-    RelationshipListResponse,
     VALID_RELATIONSHIP_TYPES,
+    RelationshipCreate,
+    RelationshipListResponse,
+    RelationshipResponse,
 )
 from app.services.graph_service import GraphService
 from app.utils.logging import get_logger
@@ -26,10 +27,10 @@ async def create_relationship(rel_in: RelationshipCreate, principal: CanonicalPr
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to create relationship: {str(e)}", exc_info=True)
+        logger.exception("Failed to create relationship")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create relationship: {str(e)}"
+            detail=f"Failed to create relationship: {e!s}"
         )
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -44,15 +45,15 @@ async def delete_relationship(id: str, principal: CanonicalPrincipal = Depends(g
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to delete relationship '{id}': {str(e)}", exc_info=True)
+        logger.exception("Failed to delete relationship '{id}'")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete relationship: {str(e)}"
+            detail=f"Failed to delete relationship: {e!s}"
         )
 
 @router.get("", response_model=RelationshipListResponse)
 async def list_relationships(
-    type: Optional[str] = Query(None, description="Filter relationships by type"),
+    type: str | None = Query(None, description="Filter relationships by type"),
     page: int = Query(1, ge=1, description="Page number"),
     size: int = Query(20, ge=1, le=100, description="Items per page"),
     principal: CanonicalPrincipal = Depends(get_canonical_principal)
@@ -66,8 +67,8 @@ async def list_relationships(
         relationships, total = await GraphService.list_relationships(rel_type=type, page=page, size=size, principal=principal)
         return RelationshipListResponse(relationships=relationships, total=total, page=page, size=size)
     except Exception as e:
-        logger.error(f"Failed to list relationships: {str(e)}", exc_info=True)
+        logger.exception("Failed to list relationships")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list relationships: {str(e)}"
+            detail=f"Failed to list relationships: {e!s}"
         )

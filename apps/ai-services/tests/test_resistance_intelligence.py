@@ -287,7 +287,7 @@ def test_zongertinib_resistance_profile(
     """
     Verifies Zongertinib:
     - Moderate risk tier (42.0)
-    - C805S covalent resistance (Preclinical)
+    - C805S covalent resistance hypothesis (mechanistically inferred; not experimentally verified)
     - Compensatory ER bypass (Clinically observed) with +Fulvestrant intervention
     - AI-predicted D863N unproven mechanism
     """

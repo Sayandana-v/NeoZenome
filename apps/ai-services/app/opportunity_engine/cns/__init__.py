@@ -15,9 +15,9 @@ from .models import (
 from .router import router as cns_router
 
 __all__ = [
+    "CNSEvidenceLevel",
     "CNSIntelligenceEngine",
     "CNSIntelligenceProfile",
-    "CNSEvidenceLevel",
     "CNSParameterType",
     "CNSScoreLineage",
     "CNSSpecies",

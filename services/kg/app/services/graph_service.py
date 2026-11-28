@@ -1,18 +1,20 @@
 import json
 import re
-from uuid import UUID, uuid4
-from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any, Tuple
+from datetime import UTC, datetime
+from typing import Any
+from uuid import uuid4
+
 from pydantic import ValidationError
-from app.database.neo4j import neo4j_manager
+
+from app.core.canonical_security import CanonicalPrincipal
+from app.core.neo4j_security import tenant_scope
 from app.cypher import queries
+from app.database.neo4j import neo4j_manager
 from app.schemas.nodes import NodeCreate, NodeResponse, NodeUpdate
 from app.schemas.relationships import RelationshipCreate
 from app.services import evidence_service
 from app.services.version_service import VersionService
 from app.utils.logging import get_logger
-from app.core.canonical_security import CanonicalPrincipal
-from app.core.neo4j_security import tenant_scope
 
 logger = get_logger(__name__)
 
@@ -22,7 +24,7 @@ CONFIDENCE_DIVERGENCE_THRESHOLD = 0.3
 
 class GraphService:
     @staticmethod
-    def _parse_metadata(metadata_str: Optional[str]) -> Dict[str, Any]:
+    def _parse_metadata(metadata_str: str | None) -> dict[str, Any]:
         if not metadata_str:
             return {}
         try:
@@ -31,16 +33,16 @@ class GraphService:
             return {"raw": metadata_str}
 
     @staticmethod
-    def _node_to_dict(node_data: Dict[str, Any]) -> Dict[str, Any]:
+    def _node_to_dict(node_data: dict[str, Any]) -> dict[str, Any]:
         if "metadata" in node_data:
             node_data["metadata"] = GraphService._parse_metadata(node_data["metadata"])
         return node_data
 
     @staticmethod
-    async def create_node(node_in: NodeCreate, principal: CanonicalPrincipal) -> Dict[str, Any]:
+    async def create_node(node_in: NodeCreate, principal: CanonicalPrincipal) -> dict[str, Any]:
         node_id = str(node_in.id or uuid4())
-        created_at = (node_in.created_at or datetime.now(timezone.utc)).isoformat()
-        updated_at = (node_in.updated_at or datetime.now(timezone.utc)).isoformat()
+        created_at = (node_in.created_at or datetime.now(UTC)).isoformat()
+        updated_at = (node_in.updated_at or datetime.now(UTC)).isoformat()
         metadata_json = json.dumps(node_in.metadata)
         
         # Get active version to tag the node
@@ -64,7 +66,7 @@ class GraphService:
             return GraphService._node_to_dict(node_data)
 
     @staticmethod
-    async def get_node(node_id: str, principal: CanonicalPrincipal) -> Optional[Dict[str, Any]]:
+    async def get_node(node_id: str, principal: CanonicalPrincipal) -> dict[str, Any] | None:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -74,10 +76,10 @@ class GraphService:
             return GraphService._node_to_dict(node_data)
 
     @staticmethod
-    async def update_node(node_id: str, node_in: NodeUpdate, principal: CanonicalPrincipal) -> Optional[Dict[str, Any]]:
+    async def update_node(node_id: str, node_in: NodeUpdate, principal: CanonicalPrincipal) -> dict[str, Any] | None:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
-        updated_at = (node_in.updated_at or datetime.now(timezone.utc)).isoformat()
+        updated_at = (node_in.updated_at or datetime.now(UTC)).isoformat()
         metadata_json = json.dumps(node_in.metadata) if node_in.metadata is not None else None
         
         async with neo4j_manager.get_session() as session:
@@ -105,7 +107,7 @@ class GraphService:
             return count > 0
 
     @staticmethod
-    async def list_nodes(label: Optional[str] = None, page: int = 1, size: int = 20, *, principal: CanonicalPrincipal) -> Tuple[List[Dict[str, Any]], int]:
+    async def list_nodes(label: str | None = None, page: int = 1, size: int = 20, *, principal: CanonicalPrincipal) -> tuple[list[dict[str, Any]], int]:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -128,7 +130,7 @@ class GraphService:
                     # Cypher level, but a row that somehow still doesn't
                     # match NodeResponse must never crash the whole page.
                     logger.warning(
-                        f"Skipping node that doesn't match NodeResponse schema: {str(e)}",
+                        f"Skipping node that doesn't match NodeResponse schema: {e!s}",
                         extra={"node_id": node.get("id"), "label": node.get("label")}
                     )
                     continue
@@ -136,9 +138,9 @@ class GraphService:
             return parsed_nodes, total
 
     @staticmethod
-    async def create_relationship(rel_in: RelationshipCreate, principal: CanonicalPrincipal) -> Optional[Dict[str, Any]]:
+    async def create_relationship(rel_in: RelationshipCreate, principal: CanonicalPrincipal) -> dict[str, Any] | None:
         rel_id = str(rel_in.id or uuid4())
-        created_at = (rel_in.created_at or datetime.now(timezone.utc)).isoformat()
+        created_at = (rel_in.created_at or datetime.now(UTC)).isoformat()
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
 
@@ -196,7 +198,7 @@ class GraphService:
             return count > 0
 
     @staticmethod
-    async def list_relationships(rel_type: Optional[str] = None, page: int = 1, size: int = 20, *, principal: CanonicalPrincipal) -> Tuple[List[Dict[str, Any]], int]:
+    async def list_relationships(rel_type: str | None = None, page: int = 1, size: int = 20, *, principal: CanonicalPrincipal) -> tuple[list[dict[str, Any]], int]:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -211,7 +213,7 @@ class GraphService:
             return rels_data, total
 
     @staticmethod
-    async def get_neighbors(node_id: str, principal: CanonicalPrincipal) -> Optional[Dict[str, Any]]:
+    async def get_neighbors(node_id: str, principal: CanonicalPrincipal) -> dict[str, Any] | None:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -224,7 +226,7 @@ class GraphService:
             return data
 
     @staticmethod
-    async def get_path(start_node_id: str, end_node_id: str, max_depth: int = 3, *, principal: CanonicalPrincipal) -> Optional[Dict[str, Any]]:
+    async def get_path(start_node_id: str, end_node_id: str, max_depth: int = 3, *, principal: CanonicalPrincipal) -> dict[str, Any] | None:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -243,7 +245,7 @@ class GraphService:
             return path_data
 
     @staticmethod
-    async def get_subgraph(node_ids: List[str], relationship_types: Optional[List[str]] = None, *, principal: CanonicalPrincipal) -> Dict[str, Any]:
+    async def get_subgraph(node_ids: list[str], relationship_types: list[str] | None = None, *, principal: CanonicalPrincipal) -> dict[str, Any]:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -259,7 +261,7 @@ class GraphService:
             return subgraph_data
 
     @staticmethod
-    async def search_nodes(q: str, label: Optional[str] = None, limit: int = 10, *, principal: CanonicalPrincipal) -> List[Dict[str, Any]]:
+    async def search_nodes(q: str, label: str | None = None, limit: int = 10, *, principal: CanonicalPrincipal) -> list[dict[str, Any]]:
         scope = tenant_scope(principal)
         max_version = await VersionService.get_max_active_version(principal)
         async with neo4j_manager.get_session() as session:
@@ -275,8 +277,8 @@ class GraphService:
 
     @staticmethod
     async def search_relevance(
-        query: str, document_ids: List[str], *, principal: CanonicalPrincipal
-    ) -> Dict[str, float]:
+        query: str, document_ids: list[str], *, principal: CanonicalPrincipal
+    ) -> dict[str, float]:
         scope = tenant_scope(principal)
         tokens = list(dict.fromkeys(
             token for token in re.findall(r"[a-z0-9][a-z0-9-]{2,}", query.casefold())

@@ -142,7 +142,7 @@ def test_zongertinib_core_produced_outputs(engine: CommercialOpportunityEngine) 
     assert profile.unmet_need_score >= 80.0
 
     # 5. Commercial Confidence
-    assert profile.commercial_confidence >= 0.80
+    assert profile.commercial_confidence <= 0.40
 
     # Modeled Revenue Projections
     rev = profile.modeled_revenue_projections
@@ -161,10 +161,12 @@ def test_assumption_provenance_and_epistemic_audit(engine: CommercialOpportunity
     assert len(profile.assumptions_audit) >= 4
 
     provenance_types = {a.provenance for a in profile.assumptions_audit}
-    # Zongertinib has Observed, Externally sourced, and Assumed data
-    assert AssumptionProvenance.OBSERVED in provenance_types
+    # The treatment-duration claim is UNKNOWN pending source verification.
+    assert AssumptionProvenance.UNKNOWN in provenance_types
     assert AssumptionProvenance.EXTERNALLY_SOURCED in provenance_types
     assert AssumptionProvenance.ASSUMED in provenance_types
+    assert profile.has_unknown_assumptions is True
+    assert profile.commercial_confidence == 0.35
 
 
 def test_unknown_assumptions_strictly_cap_commercial_confidence(engine: CommercialOpportunityEngine) -> None:

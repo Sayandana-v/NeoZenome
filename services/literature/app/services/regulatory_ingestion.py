@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 
@@ -50,7 +51,7 @@ class RegulatoryIngestionProcessor:
             )
             if key in auth_context
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         claims["iat"] = now
         claims["exp"] = now + timedelta(minutes=5)
         return jwt.encode(claims, self.settings.jwt_secret, algorithm="HS256")
@@ -132,7 +133,7 @@ class RegulatoryIngestionProcessor:
                 source_id = self._checkpoint_key(record)
                 if source_id in completed_keys:
                     continue
-                retrieved_at = datetime.now(timezone.utc)
+                retrieved_at = datetime.now(UTC)
                 metadata = dict(record.get("metadata") or {})
                 metadata["retrieved_at"] = retrieved_at.isoformat()
                 source_metadata = dict(metadata.get("source_metadata") or {})

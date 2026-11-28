@@ -14,8 +14,8 @@ from app.schemas.canonical import (
     AliasInput,
     CanonicalEntityCreate,
     CanonicalRelationshipCreate,
-    ClinicalTrialIngest,
     ClaimCreate,
+    ClinicalTrialIngest,
     EntityType,
     EvidenceLinkCreate,
     IdentifierInput,
@@ -174,10 +174,6 @@ class CanonicalRepository:
                         payload.source_record.published_at, payload.source_record.observed_at,
                         payload.source_record.source_updated_at, payload.visibility.value, organization_id,
                     )
-                timestamps = await connection.fetchrow(
-                    "SELECT created_at, updated_at FROM canonical.entities WHERE id = $1",
-                    entity_id,
-                )
                 for identifier in payload.identifiers:
                     identifier_source_id = await self._source_record(connection, identifier.source_record, organization_id)
                     await connection.execute(
@@ -2462,7 +2458,7 @@ class CanonicalRepository:
         payload: CanonicalRelationshipCreate,
         principal: CanonicalPrincipal,
     ) -> dict[str, Any]:
-        organization_id = self._scope(payload.visibility, principal)
+        self._scope(payload.visibility, principal)
         async with self.store.connection(principal.organization_id) as connection:
             existing = await connection.fetchrow(
                 """SELECT id, subject_entity_id, predicate, object_entity_id
@@ -2809,7 +2805,7 @@ class CanonicalRepository:
             match_reason = "No match exists; explicit creation policy created a canonical entity"
 
         if not candidate_ids:
-            status = "UNRESOLVED" if not (create_if_unresolved and dry_run) else "UNRESOLVED"
+            status = "UNRESOLVED"
             match_method = "NONE"
             match_reason = "No canonical candidate matched the source record"
 

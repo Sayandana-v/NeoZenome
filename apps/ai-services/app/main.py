@@ -1,7 +1,7 @@
 import logging
 import uuid
-from typing import Any, Literal
 from contextlib import asynccontextmanager
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
@@ -15,13 +15,13 @@ from app.opportunity_engine.biology.router import router as biology_router
 from app.opportunity_engine.clinical.router import router as clinical_router
 from app.opportunity_engine.cns.router import router as cns_router
 from app.opportunity_engine.combination.router import router as combination_router
-from app.opportunity_engine.compare_api import router as compare_router
 from app.opportunity_engine.commercial.router import router as commercial_router
+from app.opportunity_engine.compare_api import router as compare_router
 from app.opportunity_engine.competitive.router import router as competitive_router
 from app.opportunity_engine.core_api import router as core_assets_router
 from app.opportunity_engine.decision.router import router as decision_router
-from app.opportunity_engine.discover.router import router as discover_router
 from app.opportunity_engine.discover.api import router as discover_api_router
+from app.opportunity_engine.discover.router import router as discover_router
 from app.opportunity_engine.ingestion.clinicaltrials.router import (
     router as clinicaltrials_router,
 )

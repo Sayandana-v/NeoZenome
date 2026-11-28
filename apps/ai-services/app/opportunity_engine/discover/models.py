@@ -1,11 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ==============================================================================
 # 1. 14-Dimensional Structured Filters
@@ -32,46 +31,46 @@ class StructuredDiscoverFilters(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     # 1. Target
-    target: Optional[str] = None
+    target: str | None = None
 
     # 2. Disease
-    disease: Optional[str] = None
+    disease: str | None = None
 
     # 3. Indication
-    indication: Optional[str] = None
+    indication: str | None = None
 
     # 4. Stage
-    stage: Optional[List[str]] = Field(default_factory=list)
+    stage: list[str] | None = Field(default_factory=list)
 
     # 5. Modality
-    modality: Optional[str] = None
+    modality: str | None = None
 
     # 6. Biomarker
-    biomarker: Optional[str] = None
+    biomarker: str | None = None
 
     # 7. Mutation
-    mutation: Optional[str] = None
+    mutation: str | None = None
 
     # 8. CNS Requirement
-    cns_requirement: Optional[bool] = None
+    cns_requirement: bool | None = None
 
     # 9. Clinical Evidence
-    clinical_evidence: Optional[bool] = None
+    clinical_evidence: bool | None = None
 
     # 10. Safety
-    safety: Optional[str] = None
+    safety: str | None = None
 
     # 11. Competition
-    competition: Optional[str] = None
+    competition: str | None = None
 
     # 12. Ownership
-    ownership: Optional[str] = None
+    ownership: str | None = None
 
     # 13. Licensing
-    licensing: Optional[str] = None
+    licensing: str | None = None
 
     # 14. Commercial Opportunity
-    commercial_opportunity: Optional[str] = None
+    commercial_opportunity: str | None = None
 
 
 # ==============================================================================
@@ -92,12 +91,12 @@ class RankedDiscoverMatch(BaseModel):
     ranking: int = Field(description="1-based integer ranking among matched candidates")
     asset_id: str
     asset_name: str
-    code_name: Optional[str] = None
+    code_name: str | None = None
     match_score: float = Field(ge=0.0, le=100.0, description="Composite fit score (0-100)")
     reason: str = Field(description="Explanatory scientific rationale for recommendation")
-    evidence: List[Dict[str, Any]] = Field(default_factory=list, description="Provenance-backed evidence items")
+    evidence: list[dict[str, Any]] = Field(default_factory=list, description="Provenance-backed evidence items")
     confidence: float = Field(ge=0.0, le=1.0, description="AI inference certainty score")
-    unknowns: List[str] = Field(default_factory=list, description="Explicit unknowns and evidence gaps")
+    unknowns: list[str] = Field(default_factory=list, description="Explicit unknowns and evidence gaps")
 
     # Supporting metadata
     primary_indication: str = ""
@@ -108,7 +107,7 @@ class RankedDiscoverMatch(BaseModel):
 
 class DiscoverQueryRequest(BaseModel):
     query: str
-    explicit_filters: Optional[StructuredDiscoverFilters] = None
+    explicit_filters: StructuredDiscoverFilters | None = None
     top_k: int = 10
 
 
@@ -117,5 +116,5 @@ class DiscoverQueryResult(BaseModel):
     query: str
     parsed_filters: StructuredDiscoverFilters
     results_count: int
-    ranked_assets: List[RankedDiscoverMatch]
-    queried_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    ranked_assets: list[RankedDiscoverMatch]
+    queried_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

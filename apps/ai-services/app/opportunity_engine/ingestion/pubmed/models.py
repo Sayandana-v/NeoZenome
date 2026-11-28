@@ -3,7 +3,7 @@ from __future__ import annotations
 import hashlib
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -60,7 +60,7 @@ class ExtractionLineage(BaseModel):
     source_location: str
     raw_verbatim_quote: str
     provenance_hash: str
-    evidence_source_id: Optional[UUID] = None
+    evidence_source_id: UUID | None = None
 
 
 # ==============================================================================
@@ -83,7 +83,7 @@ class PubMedQualityReport(BaseModel):
     quality_tier: str = "HIGH"  # HIGH, MEDIUM, LOW, REJECTED
     quality_passed: bool = True
     hallucination_check_passed: bool = True
-    rules: List[QualityCheckRule] = Field(default_factory=list)
+    rules: list[QualityCheckRule] = Field(default_factory=list)
     timestamp: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -104,18 +104,18 @@ class ExtractedObservation(BaseModel):
     entity_text: str
     extracted_text: str
     source_location: str
-    normalized_value: Optional[float] = None
-    normalized_unit: Optional[str] = None
+    normalized_value: float | None = None
+    normalized_unit: str | None = None
     confidence: float = Field(ge=0.0, le=1.0, default=0.88)
     is_ground_truth: bool = False
     epistemic_status: ScientificEvidenceState = ScientificEvidenceState.AI_INFERENCE
     extraction_model_version: str = "BioExtractor-Ensemble-v2.1"
-    resolved_canonical_id: Optional[UUID] = None
-    resolved_canonical_name: Optional[str] = None
-    entity_resolution_confidence: Optional[float] = None
-    resolution_method: Optional[str] = None
+    resolved_canonical_id: UUID | None = None
+    resolved_canonical_name: str | None = None
+    entity_resolution_confidence: float | None = None
+    resolution_method: str | None = None
     source_citation: str
-    lineage: Optional[ExtractionLineage] = None
+    lineage: ExtractionLineage | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -132,22 +132,22 @@ class PubMedArticleRecord(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     pmid: str
-    doi: Optional[str] = None
+    doi: str | None = None
     title: str
     abstract: str
-    authors: List[str] = Field(default_factory=list)
+    authors: list[str] = Field(default_factory=list)
     journal: str
     publication_date: date
     study_type: str = "literature"
-    keywords: List[str] = Field(default_factory=list)
-    mesh_terms: List[str] = Field(default_factory=list)
-    mesh: List[str] = Field(default_factory=list)
-    entities: List[str] = Field(default_factory=list)
-    references: List[str] = Field(default_factory=list)
-    raw_source: Dict[str, Any] = Field(default_factory=dict)
+    keywords: list[str] = Field(default_factory=list)
+    mesh_terms: list[str] = Field(default_factory=list)
+    mesh: list[str] = Field(default_factory=list)
+    entities: list[str] = Field(default_factory=list)
+    references: list[str] = Field(default_factory=list)
+    raw_source: dict[str, Any] = Field(default_factory=dict)
     source_citation: str = ""
     content_hash: str = ""
-    evidence_source_id: Optional[UUID] = None
+    evidence_source_id: UUID | None = None
     retrieval_date: date = Field(default_factory=date.today)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -187,9 +187,9 @@ class IngestionResult(BaseModel):
     content_hash: str
     execution_duration_ms: float = 0.0
     audit_id: UUID = Field(default_factory=uuid4)
-    observations: List[ExtractedObservation] = Field(default_factory=list)
-    quality_report: Optional[PubMedQualityReport] = None
-    evidence_source_id: Optional[UUID] = None
-    error_message: Optional[str] = None
+    observations: list[ExtractedObservation] = Field(default_factory=list)
+    quality_report: PubMedQualityReport | None = None
+    evidence_source_id: UUID | None = None
+    error_message: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 

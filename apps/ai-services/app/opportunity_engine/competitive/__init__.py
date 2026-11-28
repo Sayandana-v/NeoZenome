@@ -1,4 +1,4 @@
-from .engine import CompetitiveIntelligenceEngine, CANONICAL_COMPETITORS
+﻿from .engine import CANONICAL_COMPETITORS, CompetitiveIntelligenceEngine
 from .models import (
     ComparisonAdvantagePolarity,
     CompetitiveDensityEvaluation,
@@ -19,6 +19,7 @@ from .router import router
 
 __all__ = [
     "CANONICAL_COMPETITORS",
+    "ComparisonAdvantagePolarity",
     "CompetitiveDensityEvaluation",
     "CompetitiveDensityTier",
     "CompetitiveIntelligenceEngine",

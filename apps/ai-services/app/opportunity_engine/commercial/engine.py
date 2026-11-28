@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
 
 from .models import (
     AddressablePopulationEvaluation,
@@ -58,23 +56,23 @@ class CommercialOpportunityEngine:
     """
 
     def __init__(self) -> None:
-        self._profiles: Dict[str, CommercialOpportunityProfile] = {}
+        self._profiles: dict[str, CommercialOpportunityProfile] = {}
         self._load_benchmark_commercial_profiles()
 
     # --------------------------------------------------------------------------
     # Public API
     # --------------------------------------------------------------------------
 
-    def get_commercial_profile(self, asset_id: str) -> Optional[CommercialOpportunityProfile]:
+    def get_commercial_profile(self, asset_id: str) -> CommercialOpportunityProfile | None:
         return self._profiles.get(asset_id.lower())
 
-    def list_benchmark_profiles(self) -> List[CommercialOpportunityProfile]:
+    def list_benchmark_profiles(self) -> list[CommercialOpportunityProfile]:
         return list(self._profiles.values())
 
     def evaluate_commercial_opportunity(
         self,
         asset_id: str,
-        asset_name: Optional[str] = None,
+        asset_name: str | None = None,
         target: str = "HER2",
         indication: str = "Non-Small Cell Lung Cancer",
         potential_line_of_therapy: str = "2L+ post-platinum / post-ADC",
@@ -114,7 +112,7 @@ class CommercialOpportunityEngine:
         testing_rate = 75.0
         eligible_patients = int(tot_met * (bio_prev / 100.0) * (testing_rate / 100.0))
 
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="incidence_pool",
                 parameter_label="Annual Incidence Pool (US/EU5/JP)",
@@ -325,7 +323,7 @@ class CommercialOpportunityEngine:
         testing_rate = 82.0  # NGS adoption in advanced non-squamous NSCLC
         eligible_patients = int(tot_met * (bio_prev / 100.0) * (testing_rate / 100.0))  # ~6,873 / yr
 
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="nsclc_incidence",
                 parameter_label="Annual NSCLC Incidence (US/EU5/JP)",
@@ -348,10 +346,10 @@ class CommercialOpportunityEngine:
                 key="zongertinib_treatment_duration",
                 parameter_label="Median Duration of Therapy / PFS",
                 parameter_value="11.2 months treatment duration; 13.8 months mPFS (60 mg BID)",
-                provenance=AssumptionProvenance.OBSERVED,
-                source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468 (Beamion LUNG-1 Phase 1b)",
-                methodology="Kaplan-Meier estimate of progression-free survival in pretreated HER2 TKD mutant cohort",
-                confidence=0.90,
+                provenance=AssumptionProvenance.UNKNOWN,
+                source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                methodology="Previously seeded Kaplan-Meier values lack a verified supporting source; exclude from observed commercial assumptions until independently verified.",
+                confidence=0.0,
             ),
             CommercialAssumptionRecord(
                 key="monthly_wac_price",
@@ -532,7 +530,7 @@ class CommercialOpportunityEngine:
             competitive_pressure_tier=CompetitivePressureTier.MODERATE,
             unmet_need_score=86.0,
             unmet_need_tier=CommercialUnmetNeedTier.HIGH,
-            commercial_confidence=0.88,
+            commercial_confidence=0.35,  # Capped because treatment-duration evidence is unverified.
             addressable_population=addr_eval,
             biomarker_defined_population=bio_eval,
             treatment_duration=tx_eval,
@@ -546,7 +544,7 @@ class CommercialOpportunityEngine:
             market_expansion_opportunities=expansions,
             modeled_revenue_projections=rev_proj,
             assumptions_audit=assumptions,
-            has_unknown_assumptions=False,
+            has_unknown_assumptions=True,
         )
 
     # --------------------------------------------------------------------------
@@ -554,7 +552,7 @@ class CommercialOpportunityEngine:
     # --------------------------------------------------------------------------
 
     def _load_tucatinib_profile(self) -> None:
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="commercial_sales_audited",
                 parameter_label="Reported Global Net Sales",
@@ -704,7 +702,7 @@ class CommercialOpportunityEngine:
     # --------------------------------------------------------------------------
 
     def _load_neratinib_profile(self) -> None:
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="commercial_revenue_decline",
                 parameter_label="Audited Net Revenue",
@@ -850,7 +848,7 @@ class CommercialOpportunityEngine:
     # --------------------------------------------------------------------------
 
     def _load_poziotinib_profile(self) -> None:
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="regulatory_refusal",
                 parameter_label="FDA Regulatory Status",
@@ -996,7 +994,7 @@ class CommercialOpportunityEngine:
     # --------------------------------------------------------------------------
 
     def _load_ox_her2_01_profile(self) -> None:
-        assumptions: List[CommercialAssumptionRecord] = [
+        assumptions: list[CommercialAssumptionRecord] = [
             CommercialAssumptionRecord(
                 key="human_duration_unknown",
                 parameter_label="Human Clinical Duration of Treatment",

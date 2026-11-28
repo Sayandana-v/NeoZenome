@@ -106,7 +106,7 @@ def test_question_1_what_assets_target_her2(kg_engine: OncologyKnowledgeGraphEng
     # Verify evidence lineage on match
     zong_match = next(m for m in result.matches if m.asset_name == "Zongertinib")
     assert len(zong_match.evidence_lineage) >= 1
-    assert "Nature Cancer" in zong_match.evidence_lineage[0].source_citation
+    assert "Unverified" in zong_match.evidence_lineage[0].source_citation
 
 
 def test_question_2_which_her2_assets_are_cns_active(kg_engine: OncologyKnowledgeGraphEngine) -> None:
@@ -117,7 +117,8 @@ def test_question_2_which_her2_assets_are_cns_active(kg_engine: OncologyKnowledg
 
     cns_asset_names = {m.asset_name for m in result.matches}
     assert "Tucatinib" in cns_asset_names
-    assert "Zongertinib" in cns_asset_names
+    assert "Zongertinib" not in cns_asset_names
+    # Zongertinib seeded CNS exposure claims remain unverified and are excluded.
     # Poziotinib has poor CNS penetration, should NOT be in primary CNS matches
     assert "Poziotinib" not in cns_asset_names
 

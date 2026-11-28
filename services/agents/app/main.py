@@ -3,7 +3,7 @@ import json
 import os
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal, cast
 
 import redis.asyncio as redis
@@ -230,7 +230,7 @@ class AgentTask(BaseModel):
     progress: AgentProgress = Field(default_factory=AgentProgress)
     tenant: dict[str, str] = Field(default_factory=dict)
     retry_count: int = 0
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     started_at: datetime | None = None
     completed_at: datetime | None = None
     error: str | None = None
@@ -341,7 +341,7 @@ async def _execute_task(task: AgentTask) -> None:
 
     if task.status != "running":
         transition(task, "running")
-    task.started_at = task.started_at or datetime.now(timezone.utc)
+    task.started_at = task.started_at or datetime.now(UTC)
     task.progress.events = [
         *task.progress.events[-49:],
         redact_event(
@@ -382,7 +382,7 @@ async def _execute_task(task: AgentTask) -> None:
         )
         transition(task, "succeeded")
         task.result = result.data
-        task.completed_at = datetime.now(timezone.utc)
+        task.completed_at = datetime.now(UTC)
         task.progress.current_step = None
         task.progress.total_steps_status = "known"
         task.progress.total_steps = task.progress.completed_steps
@@ -392,14 +392,14 @@ async def _execute_task(task: AgentTask) -> None:
         safe_error = sanitize_exception(exc)
         task.result = {"error": safe_error["error"]}
         task.error = safe_error["error"]
-        task.completed_at = datetime.now(timezone.utc)
+        task.completed_at = datetime.now(UTC)
         task.progress.current_step = None
     except asyncio.CancelledError:
         if not task.cancel_requested:
             raise
         if task.status != "cancelled":
             transition(task, "cancelled")
-        task.completed_at = datetime.now(timezone.utc)
+        task.completed_at = datetime.now(UTC)
         task.progress.current_step = None
     await _persist_task(task)
 

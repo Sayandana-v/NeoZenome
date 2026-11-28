@@ -6,14 +6,16 @@ owned by ``CanonicalRepository.reconcile_legacy_record`` (B01).
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import hashlib
 import json
+from collections.abc import AsyncIterable, Awaitable, Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, AsyncIterable, Awaitable, Callable
+from typing import Any
 from uuid import UUID
 
 from app.core.canonical_security import CanonicalPrincipal
+from app.core.neo4j_security import Neo4jScope, require_scope
 from app.schemas.canonical import (
     CanonicalRelationshipCreate,
     EntityType,
@@ -23,7 +25,6 @@ from app.schemas.canonical import (
     Visibility,
 )
 from app.services.canonical_repository import CanonicalRepository
-from app.core.neo4j_security import Neo4jScope, require_scope
 
 
 @dataclass

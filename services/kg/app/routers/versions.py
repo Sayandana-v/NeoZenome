@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+
 from app.core.canonical_security import CanonicalPrincipal, get_canonical_principal
 from app.schemas.versions import VersionListResponse
 from app.services.version_service import VersionNotFoundError, VersionService
@@ -13,10 +14,10 @@ async def list_versions(principal: CanonicalPrincipal = Depends(get_canonical_pr
         versions = await VersionService.list_versions(principal)
         return VersionListResponse(versions=versions)
     except Exception as e:
-        logger.error(f"Failed to list graph versions: {str(e)}", exc_info=True)
+        logger.exception("Failed to list graph versions")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list graph versions: {str(e)}"
+            detail=f"Failed to list graph versions: {e!s}"
         )
 
 @router.post("/rollback/{version}", status_code=status.HTTP_200_OK)
@@ -34,8 +35,8 @@ async def rollback_to_version(version: int, principal: CanonicalPrincipal = Depe
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to rollback graph to version {version}: {str(e)}", exc_info=True)
+        logger.exception("Failed to rollback graph to version {version}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to rollback graph: {str(e)}"
+            detail=f"Failed to rollback graph: {e!s}"
         )

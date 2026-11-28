@@ -1,12 +1,13 @@
-from uuid import UUID
 from datetime import datetime
-from typing import Optional
+from uuid import UUID
+
 from pydantic import BaseModel
+
 
 class GraphVersionResponse(BaseModel):
     id: UUID
     version_number: int
-    description: Optional[str] = None
+    description: str | None = None
     status: str
     created_at: datetime
 

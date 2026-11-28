@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
-from typing import List
+from datetime import datetime
 
 from .models import (
     ExtractedObservation,
@@ -25,9 +24,9 @@ class PubMedQualityChecker:
     def evaluate_article_quality(
         cls,
         article: PubMedArticleRecord,
-        observations: List[ExtractedObservation],
+        observations: list[ExtractedObservation],
     ) -> PubMedQualityReport:
-        rules: List[QualityCheckRule] = []
+        rules: list[QualityCheckRule] = []
 
         # 1. PMID Format & Validity
         pmid_clean = article.pmid.strip()

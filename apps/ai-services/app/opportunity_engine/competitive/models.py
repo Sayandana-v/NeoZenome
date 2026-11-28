@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ==============================================================================
 # 1. Enums
@@ -60,9 +58,9 @@ class CompetitorSummary(BaseModel):
     is_clinical_stage: bool = False
     is_emerging_academic: bool = False
     primary_indication: str
-    biomarkers: List[str] = Field(default_factory=list)
-    patient_populations: List[str] = Field(default_factory=list)
-    shared_attributes: List[str] = Field(default_factory=list)
+    biomarkers: list[str] = Field(default_factory=list)
+    patient_populations: list[str] = Field(default_factory=list)
+    shared_attributes: list[str] = Field(default_factory=list)
     brief_profile: str
 
 
@@ -82,16 +80,16 @@ class CompetitorCohortBreakdown(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    direct_competitors: List[CompetitorSummary] = Field(default_factory=list)
-    same_target: List[CompetitorSummary] = Field(default_factory=list)
-    same_mechanism: List[CompetitorSummary] = Field(default_factory=list)
-    same_biomarker: List[CompetitorSummary] = Field(default_factory=list)
-    same_indication: List[CompetitorSummary] = Field(default_factory=list)
-    same_patient_population: List[CompetitorSummary] = Field(default_factory=list)
-    same_modality: List[CompetitorSummary] = Field(default_factory=list)
-    clinical_stage_competitors: List[CompetitorSummary] = Field(default_factory=list)
-    approved_standards_of_care: List[CompetitorSummary] = Field(default_factory=list)
-    emerging_academic_programs: List[CompetitorSummary] = Field(default_factory=list)
+    direct_competitors: list[CompetitorSummary] = Field(default_factory=list)
+    same_target: list[CompetitorSummary] = Field(default_factory=list)
+    same_mechanism: list[CompetitorSummary] = Field(default_factory=list)
+    same_biomarker: list[CompetitorSummary] = Field(default_factory=list)
+    same_indication: list[CompetitorSummary] = Field(default_factory=list)
+    same_patient_population: list[CompetitorSummary] = Field(default_factory=list)
+    same_modality: list[CompetitorSummary] = Field(default_factory=list)
+    clinical_stage_competitors: list[CompetitorSummary] = Field(default_factory=list)
+    approved_standards_of_care: list[CompetitorSummary] = Field(default_factory=list)
+    emerging_academic_programs: list[CompetitorSummary] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -146,7 +144,7 @@ class HeadToHeadComparison(BaseModel):
     ownership: DimensionComparison
     commercial_opportunity: DimensionComparison
 
-    key_differentiators: List[str] = Field(default_factory=list)
+    key_differentiators: list[str] = Field(default_factory=list)
     competitive_threat_level: str
     summary: str
 
@@ -168,8 +166,8 @@ class CompetitiveDensityEvaluation(BaseModel):
     clinical_competitors_count: int
     approved_soc_count: int
     academic_programs_count: int
-    stage_distribution: Dict[str, int] = Field(default_factory=dict)
-    modality_distribution: Dict[str, int] = Field(default_factory=dict)
+    stage_distribution: dict[str, int] = Field(default_factory=dict)
+    modality_distribution: dict[str, int] = Field(default_factory=dict)
     crowding_assessment: str
     density_formula: str = (
         "DensityScore = min(100.0, DirectCompetitors*20.0 + ClinicalCompetitors*10.0 + "
@@ -185,12 +183,12 @@ class DifferentiationEvaluation(BaseModel):
 
     differentiation_score: float = Field(ge=0.0, le=100.0)
     differentiation_tier: DifferentiationTier
-    key_usps: List[str] = Field(
+    key_usps: list[str] = Field(
         default_factory=list,
         description="Unique Selling Propositions that set the asset apart"
     )
     clinical_moat: str
-    vulnerabilities: List[str] = Field(default_factory=list)
+    vulnerabilities: list[str] = Field(default_factory=list)
     differentiation_formula: str = (
         "DiffScore = 0.15*SelectivityAdv + 0.15*CNSAdv + 0.15*SafetyAdv + 0.15*EfficacyAdv + "
         "0.10*PotencyAdv + 0.10*StageMaturity + 0.05*BiomarkerAdv + 0.05*ResistanceAdv + "
@@ -206,10 +204,10 @@ class CompetitiveRiskEvaluation(BaseModel):
 
     risk_score: float = Field(ge=0.0, le=100.0)
     risk_tier: CompetitiveRiskTier
-    primary_threats: List[str] = Field(default_factory=list)
+    primary_threats: list[str] = Field(default_factory=list)
     soc_displacement_barrier: str
-    displacement_scenarios: List[str] = Field(default_factory=list)
-    mitigation_strategies: List[str] = Field(default_factory=list)
+    displacement_scenarios: list[str] = Field(default_factory=list)
+    mitigation_strategies: list[str] = Field(default_factory=list)
     risk_formula: str = (
         "RiskScore = 0.30*SOCDominance + 0.25*CrowdingDensity + "
         "0.30*(100 - DifferentiationScore) + 0.15*FastFollowerLeapfrog"
@@ -256,13 +254,13 @@ class CompetitiveIntelligenceProfile(BaseModel):
     modality: str
     stage: str
     cohorts: CompetitorCohortBreakdown
-    head_to_head_comparisons: List[HeadToHeadComparison] = Field(default_factory=list)
+    head_to_head_comparisons: list[HeadToHeadComparison] = Field(default_factory=list)
     competitive_density: CompetitiveDensityEvaluation
     differentiation: DifferentiationEvaluation
     competitive_risk: CompetitiveRiskEvaluation
-    white_space_opportunities: List[WhiteSpaceOpportunityRecord] = Field(default_factory=list)
-    evidence_citations: List[str] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    white_space_opportunities: list[WhiteSpaceOpportunityRecord] = Field(default_factory=list)
+    evidence_citations: list[str] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class EvaluateCompetitiveRequest(BaseModel):
@@ -272,7 +270,7 @@ class EvaluateCompetitiveRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     asset_id: str
-    asset_name: Optional[str] = None
+    asset_name: str | None = None
     target: str = "HER2"
     indication: str = "Non-Small Cell Lung Cancer"
     patient_population: str = "Pretreated HER2-mutant oncology"

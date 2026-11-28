@@ -147,7 +147,7 @@ class ToolExecutor:
                     result = await asyncio.wait_for(
                         result, timeout=definition.timeout_seconds
                     )
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             raise PlatformTimeoutError("tool_call", details={"tool": name}) from exc
         except AIPlatformError:
             raise

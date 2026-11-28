@@ -692,7 +692,7 @@ Achieve production readiness.
 
 ```
 # Phase 2: Scientific AI prompts
-Once the core platform is complete, shift the coding agent toward domain-specific capabilities:
+Once the core platform is complete, shift the coding agent toward domain-specific   capabilities:
 - Build a biomedical ontology and knowledge graph aligned with ChEMBL, DrugBank, Open Targets, UniProt, PDB, and HGNC.
 - Implement ingestion pipelines for PubMed, PubMed Central, ClinicalTrials.gov, conference abstracts (AACR, ASCO, SABCS), patents, and company press releases.
 - Create AI workflows for target discovery, mechanism-of-action analysis, biomarker identification, and competitive landscape assessment.

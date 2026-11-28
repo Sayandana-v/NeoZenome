@@ -48,7 +48,7 @@ class ModelRegistry:
                         self.adapters[model_name].complete(request),
                         timeout=model_config.timeout_seconds,
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     timeout_error = PlatformTimeoutError(
                         "model_call", details={"model": model_name}
                     )
@@ -98,7 +98,7 @@ class ModelRegistry:
                             yielded = True
                             yield chunk
                     return
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     error: AIPlatformError = PlatformTimeoutError(
                         "model_stream", details={"model": model_name}
                     )

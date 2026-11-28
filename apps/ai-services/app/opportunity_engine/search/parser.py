@@ -19,10 +19,9 @@ All constraints pass through whitelist schema enforcement and validation.
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import ClassVar
 
 from .models import (
-    ALLOWED_CONSTRAINT_FIELDS,
     OperatorType,
     ParsedSearchQuery,
     SearchMode,
@@ -37,7 +36,7 @@ class NaturalLanguageSearchParser:
     Converts unstructured physician/BD queries into validated structured search constraints.
     """
 
-    TARGET_REGEXES = {
+    TARGET_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(her2|erbb2|neu)\b": "HER2",
         r"\b(egfr|erbb1)\b": "EGFR",
         r"\b(kras|k-ras)\b": "KRAS",
@@ -50,7 +49,7 @@ class NaturalLanguageSearchParser:
         r"\b(alk)\b": "ALK",
     }
 
-    DISEASE_REGEXES = {
+    DISEASE_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(nsclc|non[- ]small\s*cell\s*lung\s*cancer|lung\s*cancer)\b": "Non-Small Cell Lung Cancer",
         r"\b(breast\s*cancer|mbc|breast\s*carcinoma)\b": "Breast Cancer",
         r"\b(colorectal\s*cancer|crc|colon\s*cancer)\b": "Colorectal Cancer",
@@ -59,7 +58,7 @@ class NaturalLanguageSearchParser:
         r"\b(ovarian\s*cancer)\b": "Ovarian Cancer",
     }
 
-    STAGE_REGEXES = {
+    STAGE_REGEXES: ClassVar[dict[str, tuple[str, OperatorType]]] = {
         r"\b(preclinical|discovery|ind[- ]enabling)\b": ("Preclinical", OperatorType.EQUALS),
         r"\b(phase\s*1b?|phase\s*i[b]?)\b": ("Phase I", OperatorType.EQUALS),
         r"\b(phase\s*2[ab]?|phase\s*ii[ab]?)\b": ("Phase II", OperatorType.EQUALS),
@@ -67,7 +66,7 @@ class NaturalLanguageSearchParser:
         r"\b(approved|commercial|marketed)\b": ("Approved", OperatorType.EQUALS),
     }
 
-    MODALITY_REGEXES = {
+    MODALITY_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(small\s*molecule[s]?|tki[s]?|kinase\s*inhibitor[s]?|inhibitor[s]?)\b": "SMALL_MOLECULE_TKI",
         r"\b(antibody|monoclonal|mab[s]?|antibodies)\b": "ANTIBODY",
         r"\b(adc[s]?|antibody[- ]drug\s*conjugate[s]?)\b": "ADC",
@@ -76,7 +75,7 @@ class NaturalLanguageSearchParser:
     }
 
 
-    MUTATION_REGEXES = {
+    MUTATION_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(l755s)\b": "L755S",
         r"\b(v777l)\b": "V777L",
         r"\b(exon\s*20\s*(?:insertion)?|y772_a775dup)\b": "Exon 20 insertion",
@@ -86,7 +85,7 @@ class NaturalLanguageSearchParser:
         r"\b(g12d)\b": "G12D",
     }
 
-    COMPANY_REGEXES = {
+    COMPANY_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(boehringer(?:\s*ingelheim)?)\b": "Boehringer Ingelheim",
         r"\b(pfizer)\b": "Pfizer",
         r"\b(hanmi(?:\s*pharmaceutical)?)\b": "Hanmi Pharmaceutical",
@@ -97,7 +96,7 @@ class NaturalLanguageSearchParser:
         r"\b(astrazeneca)\b": "AstraZeneca",
     }
 
-    LICENSING_REGEXES = {
+    LICENSING_REGEXES: ClassVar[dict[str, str]] = {
         r"\b(available|out[- ]licensing|licenseable|unpartnered|licensing\s*opportunity)\b": "POTENTIALLY_AVAILABLE",
         r"\b(partnered|in[- ]licensed|commercialized)\b": "PARTNERED",
     }
@@ -126,7 +125,7 @@ class NaturalLanguageSearchParser:
     def parse(
         cls,
         query: str,
-        target_type: Optional[SearchTargetType] = None,
+        target_type: SearchTargetType | None = None,
         mode: SearchMode = SearchMode.HYBRID,
     ) -> ParsedSearchQuery:
         """
@@ -136,9 +135,9 @@ class NaturalLanguageSearchParser:
         q_clean = query.strip()
         q_lower = q_clean.lower()
 
-        constraints: List[StructuredConstraint] = []
-        extracted_entities: Dict[str, List[str]] = {}
-        validation_errors: List[str] = []
+        constraints: list[StructuredConstraint] = []
+        extracted_entities: dict[str, list[str]] = {}
+        validation_errors: list[str] = []
 
         # 1. Target Extraction
         for pat, tgt_name in cls.TARGET_REGEXES.items():
@@ -156,7 +155,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Target constraint error: {str(e)}")
+                    validation_errors.append(f"Target constraint error: {e!s}")
                 break
 
         # 2. Disease / Indication Extraction
@@ -175,7 +174,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Disease constraint error: {str(e)}")
+                    validation_errors.append(f"Disease constraint error: {e!s}")
                 break
 
         # 3. Stage Extraction
@@ -194,7 +193,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Stage constraint error: {str(e)}")
+                    validation_errors.append(f"Stage constraint error: {e!s}")
                 break
 
         # 4. Modality Extraction
@@ -213,7 +212,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Modality constraint error: {str(e)}")
+                    validation_errors.append(f"Modality constraint error: {e!s}")
                 break
 
         # 5. Mutation Extraction
@@ -232,11 +231,11 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Mutation constraint error: {str(e)}")
+                    validation_errors.append(f"Mutation constraint error: {e!s}")
                 break
 
         # 6. CNS Activity / Brain Penetration
-        if re.search(r"\b(cns[- ]active|brain\s*penetr(?:ant|ating|ation)|brain\s*met(?:astases)?)\b", q_lower):
+        if re.search(r"\b(cns[- ]activ(?:e|ity)|brain\s*penetr(?:ant|ating|ation)|brain\s*met(?:astases)?)\b", q_lower):
             extracted_entities.setdefault("cns", []).append("cns_active")
             try:
                 constraints.append(
@@ -249,7 +248,7 @@ class NaturalLanguageSearchParser:
                     )
                 )
             except Exception as e:
-                validation_errors.append(f"CNS constraint error: {str(e)}")
+                validation_errors.append(f"CNS constraint error: {e!s}")
 
         # 7. Clinical Evidence Requirement
         if re.search(r"\b(clinical\s*evidence|clinical\s*data|human\s*trials?|in\s*clinic)\b", q_lower):
@@ -264,7 +263,7 @@ class NaturalLanguageSearchParser:
                     )
                 )
             except Exception as e:
-                validation_errors.append(f"Clinical evidence error: {str(e)}")
+                validation_errors.append(f"Clinical evidence error: {e!s}")
 
         # 8. Company Extraction
         for pat, comp_name in cls.COMPANY_REGEXES.items():
@@ -282,7 +281,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Company constraint error: {str(e)}")
+                    validation_errors.append(f"Company constraint error: {e!s}")
                 break
 
         # 9. Licensing Status Extraction
@@ -301,7 +300,7 @@ class NaturalLanguageSearchParser:
                         )
                     )
                 except Exception as e:
-                    validation_errors.append(f"Licensing constraint error: {str(e)}")
+                    validation_errors.append(f"Licensing constraint error: {e!s}")
                 break
 
         # Semantic intent remainder

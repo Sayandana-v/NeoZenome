@@ -1,8 +1,8 @@
 from .models import (
+    MANDATORY_FTO_DISCLAIMER,
     AssetOwnershipProfile,
     DealType,
     LicensingStatus,
-    MANDATORY_FTO_DISCLAIMER,
     OwnershipAndDealEvent,
     PatentClaimType,
     PatentFamily,
@@ -16,11 +16,13 @@ from .service import OwnershipAndLicensingService
 from .verifier import LicensingAndIPGuard
 
 __all__ = [
+    "MANDATORY_FTO_DISCLAIMER",
     "AssetOwnershipProfile",
     "DealType",
+    "LicensingAndIPGuard",
     "LicensingStatus",
-    "MANDATORY_FTO_DISCLAIMER",
     "OwnershipAndDealEvent",
+    "OwnershipAndLicensingService",
     "PatentClaimType",
     "PatentFamily",
     "PatentJurisdiction",
@@ -28,6 +30,4 @@ __all__ = [
     "PatentStatus",
     "ProhibitedFTOAssertionError",
     "UnverifiedLicensingAssertionError",
-    "OwnershipAndLicensingService",
-    "LicensingAndIPGuard",
 ]

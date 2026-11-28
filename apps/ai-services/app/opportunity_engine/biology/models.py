@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -71,22 +71,22 @@ class RawBiologicalObservation(BaseModel):
 
     id: UUID = Field(default_factory=uuid4)
     asset_id: str
-    tenant_id: Optional[str] = None
+    tenant_id: str | None = None
     parameter_name: str
     observation_type: BiologyObservationType
     raw_text_value: str
     normalized_value: float
-    unit: Optional[str] = None
-    assay_type: Optional[str] = None
-    target_or_gene: Optional[str] = None
-    model_system: Optional[str] = None
+    unit: str | None = None
+    assay_type: str | None = None
+    target_or_gene: str | None = None
+    model_system: str | None = None
     source_citation: str
-    source_url: Optional[str] = None
-    pmid: Optional[str] = None
-    nct_id: Optional[str] = None
+    source_url: str | None = None
+    pmid: str | None = None
+    nct_id: str | None = None
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    observation_date: Optional[date] = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    observation_date: date | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -99,12 +99,12 @@ class DimensionEvaluation(BaseModel):
 
     dimension: EvaluationDimension
     state: EvaluationDimensionState
-    raw_observation_ids: List[UUID] = Field(default_factory=list)
-    raw_values_summary: Dict[str, Any] = Field(default_factory=dict)
+    raw_observation_ids: list[UUID] = Field(default_factory=list)
+    raw_values_summary: dict[str, Any] = Field(default_factory=dict)
     score_contribution: float = Field(ge=0.0, le=100.0)
     confidence: float = Field(ge=0.0, le=1.0)
     findings: str
-    evidence_citations: List[str] = Field(default_factory=list)
+    evidence_citations: list[str] = Field(default_factory=list)
 
 
 class ScoreFormulaLineage(BaseModel):
@@ -115,11 +115,11 @@ class ScoreFormulaLineage(BaseModel):
 
     score_name: str
     formula: str
-    inputs: Dict[str, Any]
-    raw_observation_ids: List[UUID] = Field(default_factory=list)
+    inputs: dict[str, Any]
+    raw_observation_ids: list[UUID] = Field(default_factory=list)
     calculated_value: float
     confidence_penalty_applied: float = 0.0
-    evidence_gaps: List[str] = Field(default_factory=list)
+    evidence_gaps: list[str] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -153,18 +153,18 @@ class BiologyIntelligenceProfile(BaseModel):
     translational_readiness: float = Field(ge=0.0, le=100.0, description="Translational readiness from animal TGI, model diversity & human response")
 
     # 12 Detailed Dimensions
-    dimensions: Dict[str, DimensionEvaluation] = Field(default_factory=dict)
+    dimensions: dict[str, DimensionEvaluation] = Field(default_factory=dict)
 
     # Underlying Raw Observations (Provenance Lineage)
-    raw_observations: List[RawBiologicalObservation] = Field(default_factory=list)
+    raw_observations: list[RawBiologicalObservation] = Field(default_factory=list)
 
     # Explicit Mathematical Formula Lineages
-    lineages: Dict[str, ScoreFormulaLineage] = Field(default_factory=dict)
+    lineages: dict[str, ScoreFormulaLineage] = Field(default_factory=dict)
 
     # Uncertainty & Governance
     overall_confidence: float = Field(ge=0.0, le=1.0)
-    unknowns: List[str] = Field(default_factory=list)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    unknowns: list[str] = Field(default_factory=list)
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -173,8 +173,8 @@ class BiologyIntelligenceProfile(BaseModel):
 
 class EvaluateAssetBiologyRequest(BaseModel):
     asset_id: str
-    asset_name: Optional[str] = None
-    custom_observations: Optional[List[RawBiologicalObservation]] = None
+    asset_name: str | None = None
+    custom_observations: list[RawBiologicalObservation] | None = None
 
 
 class EvaluateAssetBiologyResponse(BaseModel):

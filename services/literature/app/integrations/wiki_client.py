@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -99,7 +99,7 @@ class LLMWikiClient:
         try:
             wiki_path = self.wiki_dir / "wiki"
             wiki_path.mkdir(parents=True, exist_ok=True)
-            timestamp = datetime.now(timezone.utc).isoformat()
+            timestamp = datetime.now(UTC).isoformat()
 
             organization_id = tenant.get("organization_id")
             workspace_id = tenant.get("workspace_id")

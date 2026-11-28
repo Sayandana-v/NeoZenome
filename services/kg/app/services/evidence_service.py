@@ -14,8 +14,7 @@ confidence = 0.5 * source_trust + 0.35 * corroboration + 0.15 * recency
 Score is clamped to [0.0, 1.0] and rounded to 4 decimal places.
 """
 import re
-from datetime import datetime, timezone
-from typing import Optional
+from datetime import UTC, datetime
 
 SOURCE_TRUST_WEIGHTS: dict[str, float] = {
     "drugbank": 0.95,
@@ -39,7 +38,7 @@ RECENCY_WINDOW_YEARS = 10
 _YEAR_RE = re.compile(r"(19|20)\d{2}")
 
 
-def _source_trust(source: Optional[str]) -> float:
+def _source_trust(source: str | None) -> float:
     if not source:
         return DEFAULT_SOURCE_TRUST
     key = source.strip().lower()
@@ -55,21 +54,21 @@ def _corroboration_score(corroboration_count: int) -> float:
     return min(corroboration_count / CORROBORATION_SATURATION, 1.0)
 
 
-def _recency_score(evidence: Optional[str]) -> float:
+def _recency_score(evidence: str | None) -> float:
     if not evidence:
         return 0.5
     match = _YEAR_RE.search(evidence)
     if not match:
         return 0.5
     year = int(match.group(0))
-    current_year = datetime.now(timezone.utc).year
+    current_year = datetime.now(UTC).year
     age_years = max(current_year - year, 0)
     return max(1.0 - (age_years / RECENCY_WINDOW_YEARS), 0.0)
 
 
 def compute_confidence(
-    source: Optional[str],
-    evidence: Optional[str],
+    source: str | None,
+    evidence: str | None,
     corroboration_count: int = 0,
 ) -> float:
     score = (

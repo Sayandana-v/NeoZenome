@@ -10,7 +10,8 @@ Endpoints:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query, status
 
 from .engine import SearchEngine
@@ -74,12 +75,12 @@ def validate_and_compile_sql(parsed: ParsedSearchQuery) -> ValidatedParametricQu
     except QueryValidationError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Query validation failed: {str(exc)}",
+            detail=f"Query validation failed: {exc!s}",
         )
 
 
-@router.get("/schema", response_model=Dict[str, Any])
-def get_search_schema() -> Dict[str, Any]:
+@router.get("/schema", response_model=dict[str, Any])
+def get_search_schema() -> dict[str, Any]:
     """
     Returns allowed search targets, constraint fields, operators, and allowed values.
     """

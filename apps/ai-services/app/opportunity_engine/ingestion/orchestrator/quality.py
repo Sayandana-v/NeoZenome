@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional
+from datetime import UTC, date, datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from .models import IngestionItem, QualityValidationStatus
@@ -24,8 +24,8 @@ class DataQualityReport(BaseModel):
     source: str
     status: QualityValidationStatus
     score: float = Field(default=1.0, ge=0.0, le=1.0)
-    issues: List[DataQualityIssue] = Field(default_factory=list)
-    validated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    issues: list[DataQualityIssue] = Field(default_factory=list)
+    validated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def has_errors(self) -> bool:
@@ -48,7 +48,7 @@ class IngestionDataQualityValidator:
         item: IngestionItem,
         strict_mode: bool = True,
     ) -> DataQualityReport:
-        issues: List[DataQualityIssue] = []
+        issues: list[DataQualityIssue] = []
         payload = item.payload or {}
 
         # 1. Structural Identity Check
@@ -123,15 +123,15 @@ class IngestionDataQualityValidator:
             )
 
         # 4. Temporal Sanity Check (No impossible future observation dates)
-        now_utc = datetime.now(timezone.utc)
+        now_utc = datetime.now(UTC)
         record_date_val = item.timestamp or payload.get("publication_date") or payload.get("effective_date") or payload.get("filing_date")
         if record_date_val:
             try:
-                parsed_dt: Optional[datetime] = None
+                parsed_dt: datetime | None = None
                 if isinstance(record_date_val, datetime):
                     parsed_dt = record_date_val
                 elif isinstance(record_date_val, date):
-                    parsed_dt = datetime(record_date_val.year, record_date_val.month, record_date_val.day, tzinfo=timezone.utc)
+                    parsed_dt = datetime(record_date_val.year, record_date_val.month, record_date_val.day, tzinfo=UTC)
                 elif isinstance(record_date_val, str):
                     # Simple ISO parsing
                     clean_str = record_date_val.strip()
@@ -139,11 +139,11 @@ class IngestionDataQualityValidator:
                         parsed_dt = datetime.fromisoformat(clean_str.replace("Z", "+00:00"))
                     else:
                         d_parts = [int(p) for p in clean_str.split("-")]
-                        parsed_dt = datetime(d_parts[0], d_parts[1], d_parts[2], tzinfo=timezone.utc)
+                        parsed_dt = datetime(d_parts[0], d_parts[1], d_parts[2], tzinfo=UTC)
 
                 if parsed_dt:
                     if parsed_dt.tzinfo is None:
-                        parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+                        parsed_dt = parsed_dt.replace(tzinfo=UTC)
                     # Future date check: allow up to 30 days ahead for scheduled publication/registration
                     max_future_days = 30
                     delta_days = (parsed_dt - now_utc).total_seconds() / 86400.0

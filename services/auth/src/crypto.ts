@@ -1,4 +1,4 @@
-import crypto from 'crypto';
+﻿import crypto from 'crypto';
 import { dbPool } from './auth.js';
 import { recordAuditEvent } from './audit.js';
 import {
@@ -81,7 +81,7 @@ export async function rotateSecretsForOrganization(organizationId: string, opts?
   const failures: Array<{ id?: string; reason: string }> = [];
   const providers = settings.oidc_providers ?? [];
   const active = getActiveKeyVersion();
-  for (let p of providers) {
+  for (const p of providers) {
     const enc = p.encryptedClientSecret as EncryptedSecret | undefined;
     if (!enc) {
       if (p.clientSecret) {
@@ -138,3 +138,4 @@ export async function rotateAllSecretsCli(argv: string[]): Promise<void> {
   // eslint-disable-next-line no-console
   console.log('rotate-result', res);
 }
+

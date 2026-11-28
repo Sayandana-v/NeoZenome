@@ -2,15 +2,15 @@ from __future__ import annotations
 
 import hashlib
 from datetime import date
-from typing import Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.opportunity_engine.data.fixtures import get_fixture_asset
 from app.opportunity_engine.domain.canonical_model import (
-    DevelopmentStage,
     StrategicAction,
 )
 from app.opportunity_engine.domain.schemas import StageTransitionProbabilities
+
 from .leakage_detector import InformationLeakageDetector, InformationLeakageError
 from .models import (
     EvidenceCutoff,
@@ -31,18 +31,18 @@ class TemporalIntelligenceEngine:
     """
 
     def __init__(self) -> None:
-        self.outcomes: Dict[str, List[OutcomeAvailability]] = {}
+        self.outcomes: dict[str, list[OutcomeAvailability]] = {}
         self._bootstrap_historical_outcomes()
 
     def evaluate_historical_prediction(
         self,
         asset_id: str,
-        cutoff_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
-        evidence_cutoff: Optional[date] = None,
+        cutoff_date: date | None = None,
+        prediction_cutoff: date | None = None,
+        evidence_cutoff: date | None = None,
         strict_audit: bool = True,
-        input_features: Optional[Dict[str, Any]] = None,
-        injected_future_items: Optional[List[Dict[str, Any]]] = None,
+        input_features: dict[str, Any] | None = None,
+        injected_future_items: list[dict[str, Any]] | None = None,
     ) -> HistoricalSnapshot:
         """
         Executes a historical snapshot evaluation as of cutoff.
@@ -151,11 +151,11 @@ class TemporalIntelligenceEngine:
 
     def batch_evaluate_historical(
         self,
-        asset_ids: List[str],
+        asset_ids: list[str],
         prediction_cutoff: date,
-        evidence_cutoff: Optional[date] = None,
+        evidence_cutoff: date | None = None,
         strict_audit: bool = True,
-    ) -> List[HistoricalSnapshot]:
+    ) -> list[HistoricalSnapshot]:
         """
         Evaluates a cohort of assets at an exact historical cutoff.
         """
@@ -179,7 +179,7 @@ class TemporalIntelligenceEngine:
         if not asset:
             raise ValueError(f"Asset '{asset_id}' not found in registry.")
 
-        milestones_def: List[tuple[str, date]] = []
+        milestones_def: list[tuple[str, date]] = []
         if normalized_id == "tucatinib":
             milestones_def = [
                 ("Phase 1 CNS Proof-of-Concept", date(2017, 6, 1)),
@@ -206,7 +206,7 @@ class TemporalIntelligenceEngine:
                 ("Phase 1b Beamion Expansion", date(2024, 6, 1)),
             ]
 
-        items: List[HistoricalTimelineItem] = []
+        items: list[HistoricalTimelineItem] = []
         for label, m_date in milestones_def:
             snap = self.evaluate_historical_prediction(
                 asset_id=normalized_id,
@@ -241,13 +241,13 @@ class TemporalIntelligenceEngine:
         normalized_id: str,
         asset_uuid: UUID,
         cutoff_date: date,
-        eligible_items: List[Dict[str, Any]],
-        suppressed_items: List[Dict[str, Any]],
-        hist_state: Dict[str, Any],
+        eligible_items: list[dict[str, Any]],
+        suppressed_items: list[dict[str, Any]],
+        hist_state: dict[str, Any],
     ) -> tuple[PredictionSnapshot, str, str]:
         """Computes counterfactual prediction and compares to post-cutoff ground truth."""
         feature_hash = hashlib.sha256(
-            f"{normalized_id}:{cutoff_date}:{len(eligible_items)}".encode("utf-8")
+            f"{normalized_id}:{cutoff_date}:{len(eligible_items)}".encode()
         ).hexdigest()
 
         if normalized_id == "neratinib":

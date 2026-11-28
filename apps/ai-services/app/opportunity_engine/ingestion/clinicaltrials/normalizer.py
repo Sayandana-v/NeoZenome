@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import Optional
+
 from .models import NormalizedClinicalStage
 
 
@@ -18,7 +18,7 @@ class ClinicalStageNormalizer:
         cls,
         phase_raw: str,
         status: str,
-        why_stopped: Optional[str] = None,
+        why_stopped: str | None = None,
         is_fda_approved: bool = False,
     ) -> NormalizedClinicalStage:
         clean_status = (status or "").strip().upper()

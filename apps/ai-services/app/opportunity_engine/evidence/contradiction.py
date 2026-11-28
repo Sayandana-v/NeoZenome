@@ -2,12 +2,13 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.opportunity_engine.domain.canonical_model import EvidencePolarity
+
 from .models import (
     EvidenceConfidence,
     EvidenceQuality,
@@ -38,7 +39,6 @@ class SilentSelectionViolationError(ValueError):
     attempts to silently discard, suppress, or pick one credible source
     over another without explicitly recording and surfacing the contradiction.
     """
-    pass
 
 
 class ContradictoryClaim(BaseModel):
@@ -56,9 +56,9 @@ class ContradictoryClaim(BaseModel):
     study_design: StudyDesignType
     quality: EvidenceQuality
     confidence: EvidenceConfidence
-    numeric_measurement: Optional[str] = None
-    observed_endpoint: Optional[str] = None
-    sample_size: Optional[int] = None
+    numeric_measurement: str | None = None
+    observed_endpoint: str | None = None
+    sample_size: int | None = None
 
 
 class ContradictionRecord(BaseModel):
@@ -142,7 +142,7 @@ class ContradictionReport(BaseModel):
     asset_name: str
     total_contradictions: int
     has_unresolved_disputes: bool
-    contradictions: List[ContradictionRecord]
+    contradictions: list[ContradictionRecord]
     epistemic_disclaimer: str = (
         "Zero-Silent-Selection Guarantee: Conflicting findings from peer-reviewed "
         "or clinical trial sources are retained in full. Decisions must not assume a "
@@ -157,7 +157,7 @@ class ContradictionEngine:
     """
 
     def __init__(self) -> None:
-        self._contradictions: Dict[UUID, ContradictionRecord] = {}
+        self._contradictions: dict[UUID, ContradictionRecord] = {}
 
     def register_contradiction(self, record: ContradictionRecord) -> ContradictionRecord:
         """Explicitly registers a contradictory evidence record."""
@@ -176,9 +176,9 @@ class ContradictionEngine:
         category: DisagreementCategory,
         claim_a: ContradictoryClaim,
         claim_b: ContradictoryClaim,
-        possible_explanation: Optional[str] = None,
+        possible_explanation: str | None = None,
         status: DisagreementResolutionStatus = DisagreementResolutionStatus.UNRESOLVED_DISPUTE,
-        resolution_recommendation: Optional[str] = None,
+        resolution_recommendation: str | None = None,
     ) -> ContradictionRecord:
         """
         Creates and stores a validated contradiction record for Claim A and Claim B.
@@ -234,7 +234,7 @@ class ContradictionEngine:
         )
         return self.register_contradiction(record)
 
-    def get_contradictions_for_asset(self, asset_id: UUID) -> List[ContradictionRecord]:
+    def get_contradictions_for_asset(self, asset_id: UUID) -> list[ContradictionRecord]:
         """Returns all registered contradictions for a specific asset."""
         return [c for c in self._contradictions.values() if c.asset_id == asset_id]
 
@@ -262,7 +262,7 @@ class ContradictionEngine:
         Formulates a scientifically plausible explanation for divergent findings
         based on study designs, sample sizes, publication dates, and biological context.
         """
-        explanations: List[str] = []
+        explanations: list[str] = []
 
         # 1. Study design disparity
         if claim_a.study_design != claim_b.study_design:

@@ -416,7 +416,7 @@ const slug = orgName
   .toLowerCase()
   .replace(/[^a-z0-9]+/g, "-");
       await dbPool.query(
-        `INSERT INTO organization (id, name, slug, "createdAt")
+        `INSERT INTO organization (id, name, slug, created_at)
          VALUES ($1, $2, $3, NOW())
          ON CONFLICT DO NOTHING`,
         [finalOrgId, orgName, slug]
@@ -425,12 +425,12 @@ const slug = orgName
 
     // Step 3 — Insert member row (idempotent)
     const memberCheck = await dbPool.query(
-      `SELECT 1 FROM member WHERE "organizationId" = $1 AND "userId" = $2`,
+      `SELECT 1 FROM member WHERE organization_id = $1 AND user_id = $2`,
       [finalOrgId, userId]
     );
     if ((memberCheck.rowCount ?? 0) === 0) {
       await dbPool.query(
-        `INSERT INTO member (id, "organizationId", "userId", role, "createdAt")
+        `INSERT INTO member (id, organization_id, user_id, role, created_at)
          VALUES ($1, $2, $3, $4, NOW())`,
         [crypto.randomUUID(), finalOrgId, userId, "owner"]
       );
@@ -543,7 +543,7 @@ app.post("/api/v1/auth/login", rateLimiter(10, 60, "login"), async (req, res) =>
     // Resolve tenant membership and roles via direct SQL.
     // BetterAuth manages the member table; camelCase columns with pg adapter.
     const memberRes = await dbPool.query(
-      `SELECT "organizationId", role FROM member WHERE "userId" = $1 ORDER BY "createdAt" ASC LIMIT 1`,
+      `SELECT organization_id, role FROM member WHERE user_id = $1 ORDER BY created_at ASC LIMIT 1`,
       [userId]
     );
 

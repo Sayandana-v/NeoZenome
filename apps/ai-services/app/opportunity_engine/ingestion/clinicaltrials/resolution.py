@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Optional
 from uuid import UUID, uuid4
 
 from app.opportunity_engine.domain.entity_resolution import CanonicalAssetResolver
+
 from .models import (
     ClinicalTrialRecord,
     TrialAssetMapping,
@@ -24,7 +24,7 @@ class ClinicalTrialResolver:
     4. Canonical Company / Sponsor
     """
 
-    def __init__(self, asset_resolver: Optional[CanonicalAssetResolver] = None) -> None:
+    def __init__(self, asset_resolver: CanonicalAssetResolver | None = None) -> None:
         self.asset_resolver = asset_resolver or CanonicalAssetResolver()
         self._bootstrap_resolvers()
 
@@ -38,9 +38,9 @@ class ClinicalTrialResolver:
             companies=self.resolve_trial_to_company(trial),
         )
 
-    def resolve_trial_to_asset(self, trial: ClinicalTrialRecord) -> List[TrialAssetMapping]:
+    def resolve_trial_to_asset(self, trial: ClinicalTrialRecord) -> list[TrialAssetMapping]:
         """Resolves trial interventions and titles to canonical drug assets."""
-        mappings: List[TrialAssetMapping] = []
+        mappings: list[TrialAssetMapping] = []
         seen_assets = set()
 
         candidates_to_check = [trial.study_title, trial.official_title or ""]
@@ -73,9 +73,9 @@ class ClinicalTrialResolver:
 
         return mappings
 
-    def resolve_trial_to_indication(self, trial: ClinicalTrialRecord) -> List[TrialIndicationMapping]:
+    def resolve_trial_to_indication(self, trial: ClinicalTrialRecord) -> list[TrialIndicationMapping]:
         """Maps conditions to normalized disease & cancer subtypes."""
-        mappings: List[TrialIndicationMapping] = []
+        mappings: list[TrialIndicationMapping] = []
         seen = set()
 
         has_her2 = (
@@ -92,9 +92,9 @@ class ClinicalTrialResolver:
 
             # Determine cancer subtype
             subtype = None
-            if re.search(r"\b(her2[- ]mutant|her2\s+mutated|exon\s+20)\b", clean, re.I):
+            if re.search(r"\b(her2[- ]mutant|her2\s+mutated|exon\s+20)\b", clean, re.IGNORECASE):
                 subtype = "HER2-Mutant"
-            elif re.search(r"\b(her2[- ]positive|her2\+)\b", clean, re.I):
+            elif re.search(r"\b(her2[- ]positive|her2\+)\b", clean, re.IGNORECASE):
                 subtype = "HER2-Positive"
             elif "lung" in clean.lower() or "nsclc" in clean.lower():
                 subtype = "HER2-Mutated NSCLC" if has_her2 else "NSCLC"
@@ -113,9 +113,9 @@ class ClinicalTrialResolver:
 
         return mappings
 
-    def resolve_trial_to_biomarker(self, trial: ClinicalTrialRecord) -> List[TrialBiomarkerMapping]:
+    def resolve_trial_to_biomarker(self, trial: ClinicalTrialRecord) -> list[TrialBiomarkerMapping]:
         """Resolves inclusion/stratification biomarkers from criteria and biomarkers array."""
-        mappings: List[TrialBiomarkerMapping] = []
+        mappings: list[TrialBiomarkerMapping] = []
         seen = set()
 
         # Combine biomarkers array and conditions
@@ -124,7 +124,7 @@ class ClinicalTrialResolver:
         full_text = " ".join([trial.study_title] + trial.conditions + elig_vals)
 
         # Find mutation signatures
-        for match in re.finditer(r"\b(L755S|V777L|exon\s+20\s+insertion|Y772_A775dup|ERBB2\s+mutation|HER2[- ]mutant|ER[- ]positive)\b", full_text, re.I):
+        for match in re.finditer(r"\b(L755S|V777L|exon\s+20\s+insertion|Y772_A775dup|ERBB2\s+mutation|HER2[- ]mutant|ER[- ]positive)\b", full_text, re.IGNORECASE):
             all_biomarker_texts.append(match.group(0))
 
         for bio in all_biomarker_texts:
@@ -146,9 +146,9 @@ class ClinicalTrialResolver:
 
         return mappings
 
-    def resolve_trial_to_company(self, trial: ClinicalTrialRecord) -> List[TrialCompanyMapping]:
+    def resolve_trial_to_company(self, trial: ClinicalTrialRecord) -> list[TrialCompanyMapping]:
         """Resolves sponsor and collaborators to canonical pharmaceutical/biotech companies."""
-        mappings: List[TrialCompanyMapping] = []
+        mappings: list[TrialCompanyMapping] = []
         seen = set()
 
         if trial.sponsor:
@@ -180,7 +180,11 @@ class ClinicalTrialResolver:
 
     def _bootstrap_resolvers(self) -> None:
         """Pre-registers oncology benchmark assets into the asset resolver."""
-        from app.opportunity_engine.domain.canonical_model import Asset, AssetAlias, AssetDevelopmentCode
+        from app.opportunity_engine.domain.canonical_model import (
+            Asset,
+            AssetAlias,
+            AssetDevelopmentCode,
+        )
         benchmarks = [
             ("Zongertinib", UUID("33333333-3333-3333-3333-333333333333"), ["BI-1810631", "BI-0631", "BI 1810631"]),
             ("Tucatinib", UUID("44444444-4444-4444-4444-444444444444"), ["ONT-380", "Tukysa", "Irbinitinib"]),

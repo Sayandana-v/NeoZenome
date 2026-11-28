@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from typing import List, Optional
+from typing import ClassVar
 
 from .models import StructuredDiscoverFilters
 
@@ -12,7 +12,7 @@ class NaturalLanguageQueryParser:
     14-dimensional search filters.
     """
 
-    TARGET_PATTERNS = {
+    TARGET_PATTERNS: ClassVar[dict[str, str]] = {
         r"\b(her2|erbb2|neu)\b": "HER2",
         r"\b(egfr|erbb1)\b": "EGFR",
         r"\b(kras)\b": "KRAS",
@@ -23,7 +23,7 @@ class NaturalLanguageQueryParser:
         r"\b(pi3k|pik3ca)\b": "PIK3CA",
     }
 
-    DISEASE_PATTERNS = {
+    DISEASE_PATTERNS: ClassVar[dict[str, str]] = {
         r"\b(breast\s*cancer|mbc|breast\s*neoplasm)\b": "Breast Cancer",
         r"\b(nsclc|non[- ]small\s*cell\s*lung\s*cancer|lung\s*cancer)\b": "Non-Small Cell Lung Cancer",
         r"\b(colorectal\s*cancer|crc|colon\s*cancer)\b": "Colorectal Cancer",
@@ -31,7 +31,7 @@ class NaturalLanguageQueryParser:
         r"\b(oncology|solid\s*tumor[s]?|cancer)\b": "Oncology",
     }
 
-    STAGE_PATTERNS = {
+    STAGE_PATTERNS: ClassVar[dict[str, list[str]]] = {
         r"\b(early[- ]stage|early\s*development)\b": ["PRECLINICAL", "PHASE_I", "PHASE_II"],
         r"\b(preclinical|discovery|ind[- ]enabling)\b": ["PRECLINICAL"],
         r"\b(phase\s*1b?|phase\s*i[b]?)\b": ["PHASE_I", "PHASE_IB"],
@@ -40,14 +40,14 @@ class NaturalLanguageQueryParser:
         r"\b(approved|marketed)\b": ["APPROVED"],
     }
 
-    MODALITY_PATTERNS = {
+    MODALITY_PATTERNS: ClassVar[dict[str, str]] = {
         r"\b(small\s*molecule|tki|kinase\s*inhibitor|inhibitor[s]?)\b": "SMALL_MOLECULE_TKI",
         r"\b(antibody|mab|monoclonal)\b": "ANTIBODY",
         r"\b(adc|antibody[- ]drug\s*conjugate)\b": "ANTIBODY_DRUG_CONJUGATE",
         r"\b(degrader|protac)\b": "TARGETED_DEGRADER",
     }
 
-    MUTATION_PATTERNS = {
+    MUTATION_PATTERNS: ClassVar[dict[str, str]] = {
         r"\b(l755s)\b": "L755S",
         r"\b(v777l)\b": "V777L",
         r"\b(exon\s*20\s*(?:insertion)?|y772_a775dup)\b": "Exon 20 insertion",

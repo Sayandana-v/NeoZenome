@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Literal, Optional
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -51,7 +52,7 @@ class EvidenceItem(BaseModel):
     title: str
     citation: str
     publication_year: int
-    url: Optional[str] = None
+    url: str | None = None
     excerpt: str
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     is_verified: bool = True
@@ -84,7 +85,7 @@ class ResistanceMechanism(BaseModel):
     impact: Literal["High", "Moderate", "Low"]
     is_predicted: bool = Field(default=False, description="True if computational/in vitro prediction, False if clinically established")
     description: str
-    evidence_ids: List[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
 
 
 class RecommendedCombination(BaseModel):
@@ -92,7 +93,7 @@ class RecommendedCombination(BaseModel):
     synergy_type: str
     rationale: str
     clinical_status: str
-    evidence_ids: List[str] = Field(default_factory=list)
+    evidence_ids: list[str] = Field(default_factory=list)
 
 
 class SafetyToxicityProfile(BaseModel):
@@ -100,14 +101,14 @@ class SafetyToxicityProfile(BaseModel):
     dose_limiting_toxicities: str
     therapeutic_index: str
     discontinuation_rate: str
-    cardiac_risk: Optional[str] = "Low"
+    cardiac_risk: str | None = "Low"
     gi_toxicity_grade: Literal["Mild", "Low-Moderate", "Moderate", "High"] = "Low-Moderate"
     safety_score: float = Field(ge=0, le=100)
 
 
 class PatientMatchProfile(BaseModel):
-    best_patient_population: List[str]
-    biomarkers: List[str]
+    best_patient_population: list[str]
+    biomarkers: list[str]
     setting: str = "Metastatic"
     prior_lines: str = "Post-CDK4/6 or prior HER2-directed therapy"
     cns_metastases_benefit: bool = True
@@ -151,28 +152,28 @@ class UnknownFactor(BaseModel):
 class AssetIntelligence(BaseModel):
     id: str
     name: str
-    code_name: Optional[str] = None
+    code_name: str | None = None
     target: str = "HER2"
     modality: ModalityType = ModalityType.SMALL_MOLECULE_TKI
     stage: DevelopmentStage = DevelopmentStage.PHASE_II
     status_label: Literal["Investigational", "Approved", "Preclinical", "Terminated"] = "Investigational"
     owner: str
     primary_indication: str
-    key_attributes: Dict[str, str] = Field(
+    key_attributes: dict[str, str] = Field(
         description="Selectivity, IC50, Activity in mutants, CNS penetration, In vivo efficacy, Main differentiation, Current stage, Key indications"
     )
     biology_profile: BiologyProfileMetrics
     stage_transitions: StageTransitionProbabilities
-    resistance_mechanisms: List[ResistanceMechanism]
-    combinations: List[RecommendedCombination]
+    resistance_mechanisms: list[ResistanceMechanism]
+    combinations: list[RecommendedCombination]
     safety_profile: SafetyToxicityProfile
     patient_match: PatientMatchProfile
     business_profile: BusinessCompetitiveProfile
     recommendation: DecisionRecommendation
-    supporting_evidence: List[EvidenceItem]
-    contradicting_evidence: List[EvidenceItem]
-    unknowns: List[UnknownFactor]
-    ai_inferences: List[str] = Field(
+    supporting_evidence: list[EvidenceItem]
+    contradicting_evidence: list[EvidenceItem]
+    unknowns: list[UnknownFactor]
+    ai_inferences: list[str] = Field(
         default_factory=list,
         description="Explicitly declared machine learning / heuristic inference steps"
     )
@@ -183,11 +184,11 @@ class AssetComparisonResult(BaseModel):
     target: str
     indication: str
     setting: str
-    assets: List[AssetIntelligence]
+    assets: list[AssetIntelligence]
     comparison_summary: str
-    key_differentiators: List[str]
-    head_to_head_advantages: Dict[str, List[str]]
-    recommendation_summary: Dict[str, str]
+    key_differentiators: list[str]
+    head_to_head_advantages: dict[str, list[str]]
+    recommendation_summary: dict[str, str]
 
 
 class HistoricalBacktestQuery(BaseModel):

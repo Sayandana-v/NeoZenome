@@ -133,7 +133,7 @@ def test_evidence_service_temporal_querying():
     assert len(ev_trial) >= 1
     assert any(ev.temporal_metadata.trial_date is not None for ev in ev_trial)
 
-    # 5. Query 2024 range: must include Nature Cancer publication and Lancet Oncology CNS cohort
+    # 5. Query 2024 range: retain the unverified publication placeholder and separately sourced clinical cohort
     ev_2024 = service.query_evidence_by_time(
         asset_id=zong_id,
         start_date=date(2024, 1, 1),
@@ -142,7 +142,7 @@ def test_evidence_service_temporal_querying():
     )
     assert len(ev_2024) >= 1
     pub_titles = [ev.title for ev in ev_2024]
-    assert any("Nature Cancer" in ev.organization or "Discovery of Zongertinib" in ev.title or "PMID:38718468" in ev.source_id for ev in ev_2024)
+    assert any(ev.source_id == "UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED" and ev.confidence == 0.0 for ev in ev_2024)
 
 
 def test_api_evidence_temporal_query(test_client):

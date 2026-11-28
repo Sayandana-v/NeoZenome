@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, ClassVar
 
 
@@ -48,7 +48,7 @@ class EvidenceRanker:
         if published_date:
             try:
                 year = int(str(published_date)[:4])
-                current_year = datetime.now(timezone.utc).year
+                current_year = datetime.now(UTC).year
                 diff = current_year - year
                 if diff <= 1:
                     recency_score = 1.0

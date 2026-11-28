@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from enum import StrEnum
 import hashlib
 import json
-from typing import Any, Dict, List, Optional
+from datetime import UTC, datetime
+from enum import StrEnum
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -12,11 +12,6 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.opportunity_engine.domain.canonical_model import StrategicAction
 from app.opportunity_engine.evidence.models import (
     EvidenceSource,
-    EvidenceExtraction,
-    EvidenceObservation,
-    DerivedFeature,
-    ModelOutput,
-    RecommendationLineage,
 )
 
 
@@ -82,7 +77,7 @@ class NormalizationRecord(BaseModel):
     transformation_rule: str
     confidence: float = Field(ge=0.0, le=1.0, default=0.95)
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def model_post_init(self, __context: Any) -> None:
         if not self.content_hash:
@@ -108,11 +103,11 @@ class ModelInputRecord(BaseModel):
     model_name: str
     model_version: str = "v0.1"
     asset_id: UUID
-    feature_ids: List[UUID]
-    feature_vector: Dict[str, float]
+    feature_ids: list[UUID]
+    feature_vector: dict[str, float]
     input_schema_version: str = "v1.0"
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def model_post_init(self, __context: Any) -> None:
         if not self.content_hash:
@@ -137,12 +132,12 @@ class DecisionInputRecord(BaseModel):
     recommendation_id: UUID
     asset_id: UUID
     action: StrategicAction
-    model_output_ids: List[UUID]
-    model_scores: Dict[str, float]
+    model_output_ids: list[UUID]
+    model_scores: dict[str, float]
     decision_policy_version: str = "v1.0"
-    thresholds_applied: Dict[str, float] = Field(default_factory=dict)
+    thresholds_applied: dict[str, float] = Field(default_factory=dict)
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def model_post_init(self, __context: Any) -> None:
         if not self.content_hash:
@@ -171,12 +166,12 @@ class ProvenanceNode(BaseModel):
     entity_id: UUID
     label: str
     description: str = ""
-    payload_summary: Dict[str, Any] = Field(default_factory=dict)
+    payload_summary: dict[str, Any] = Field(default_factory=dict)
     content_hash: str
-    parent_hashes: List[str] = Field(default_factory=list)
-    parent_node_ids: List[UUID] = Field(default_factory=list)
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    parent_hashes: list[str] = Field(default_factory=list)
+    parent_node_ids: list[UUID] = Field(default_factory=list)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ProvenanceEdge(BaseModel):
@@ -192,7 +187,7 @@ class ProvenanceEdge(BaseModel):
     edge_type: ProvenanceEdgeType
     weight: float = Field(ge=0.0, le=1.0, default=1.0)
     hash_signature: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def model_post_init(self, __context: Any) -> None:
         if not self.hash_signature:
@@ -214,8 +209,8 @@ class TracebackStep(BaseModel):
     entity_id: UUID
     label: str
     content_hash: str
-    summary: Dict[str, Any]
-    parent_node_ids: List[UUID] = Field(default_factory=list)
+    summary: dict[str, Any]
+    parent_node_ids: list[UUID] = Field(default_factory=list)
 
 
 class ProvenanceTracebackResult(BaseModel):
@@ -233,10 +228,10 @@ class ProvenanceTracebackResult(BaseModel):
     terminal_decision: TracebackStep
     model_output_step: TracebackStep
     model_input_step: TracebackStep
-    feature_derivation_steps: List[TracebackStep] = Field(default_factory=list)
-    normalization_steps: List[TracebackStep] = Field(default_factory=list)
-    extraction_steps: List[TracebackStep] = Field(default_factory=list)
-    underlying_sources: List[EvidenceSource] = Field(default_factory=list)
+    feature_derivation_steps: list[TracebackStep] = Field(default_factory=list)
+    normalization_steps: list[TracebackStep] = Field(default_factory=list)
+    extraction_steps: list[TracebackStep] = Field(default_factory=list)
+    underlying_sources: list[EvidenceSource] = Field(default_factory=list)
     audit_hash_verified: bool = True
 
 
@@ -247,12 +242,12 @@ class ProvenanceGraph(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     recommendation_id: UUID
     asset_id: UUID
-    root_source_ids: List[UUID] = Field(default_factory=list)
-    nodes: List[ProvenanceNode] = Field(default_factory=list)
-    edges: List[ProvenanceEdge] = Field(default_factory=list)
-    stage_counts: Dict[ProvenanceStage, int] = Field(default_factory=dict)
-    root_to_leaf_paths: List[List[UUID]] = Field(default_factory=list)
+    root_source_ids: list[UUID] = Field(default_factory=list)
+    nodes: list[ProvenanceNode] = Field(default_factory=list)
+    edges: list[ProvenanceEdge] = Field(default_factory=list)
+    stage_counts: dict[ProvenanceStage, int] = Field(default_factory=dict)
+    root_to_leaf_paths: list[list[UUID]] = Field(default_factory=list)
     is_dag_valid: bool = True
     is_immutable_verified: bool = True
     merkle_root_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

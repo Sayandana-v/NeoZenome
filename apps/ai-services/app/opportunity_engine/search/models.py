@@ -21,13 +21,12 @@ Supports:
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
-from typing import Any, Dict, List, Literal, Optional, Union
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
 
 # ==============================================================================
 # 1. Search Target Entities
@@ -70,13 +69,13 @@ class OperatorType(StrEnum):
 class ConstraintFieldRule(BaseModel):
     """Rules defining allowed fields, permitted operators, and value types."""
     field_name: str
-    allowed_operators: List[OperatorType]
+    allowed_operators: list[OperatorType]
     value_type: Literal["string", "number", "boolean", "date", "list_string"]
-    allowed_values: Optional[List[str]] = None
+    allowed_values: list[str] | None = None
 
 
 # Whitelist of allowed searchable attributes to prevent SQL injection or schema tampering
-ALLOWED_CONSTRAINT_FIELDS: Dict[str, ConstraintFieldRule] = {
+ALLOWED_CONSTRAINT_FIELDS: dict[str, ConstraintFieldRule] = {
     # Asset fields
     "target": ConstraintFieldRule(
         field_name="target",
@@ -183,9 +182,9 @@ class StructuredConstraint(BaseModel):
 
     field: str
     operator: OperatorType
-    value: Union[str, int, float, bool, List[str], List[Union[int, float]]]
+    value: str | int | float | bool | list[str] | list[int | float]
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    source_span: Optional[str] = None  # Text substring from query that produced this constraint
+    source_span: str | None = None  # Text substring from query that produced this constraint
 
     @field_validator("field")
     @classmethod
@@ -248,10 +247,10 @@ class ParsedSearchQuery(BaseModel):
     target_type: SearchTargetType
     search_mode: SearchMode = SearchMode.HYBRID
     semantic_intent: str = ""
-    structured_constraints: List[StructuredConstraint] = Field(default_factory=list)
-    extracted_entities: Dict[str, List[str]] = Field(default_factory=dict)
+    structured_constraints: list[StructuredConstraint] = Field(default_factory=list)
+    extracted_entities: dict[str, list[str]] = Field(default_factory=dict)
     is_validated: bool = False
-    validation_errors: List[str] = Field(default_factory=list)
+    validation_errors: list[str] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -267,8 +266,8 @@ class ValidatedParametricQuery(BaseModel):
 
     target_table: str
     sql_template: str
-    parameters: Dict[str, Any]
-    active_filters: List[str]
+    parameters: dict[str, Any]
+    active_filters: list[str]
     audit_trace: str
 
 
@@ -281,7 +280,7 @@ class SearchQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, description="Natural language or keyword search query")
     target_type: SearchTargetType = Field(default=SearchTargetType.ASSET, description="Target entity to search")
     mode: SearchMode = Field(default=SearchMode.HYBRID, description="Search execution mode")
-    explicit_constraints: Optional[List[StructuredConstraint]] = Field(default=None, description="Explicit structured filters")
+    explicit_constraints: list[StructuredConstraint] | None = Field(default=None, description="Explicit structured filters")
     limit: int = Field(default=10, ge=1, le=100)
     offset: int = Field(default=0, ge=0)
 
@@ -290,7 +289,7 @@ class SearchEvidenceProvenance(BaseModel):
     evidence_id: str
     evidence_type: str
     source_citation: str
-    source_url: Optional[str] = None
+    source_url: str | None = None
     confidence: float = 1.0
 
 
@@ -299,14 +298,14 @@ class SearchResultItem(BaseModel):
     id: str
     entity_type: SearchTargetType
     title: str
-    subtitle: Optional[str] = None
+    subtitle: str | None = None
     score: float = Field(ge=0.0, le=100.0, description="Match score (0-100)")
-    semantic_similarity: Optional[float] = None
+    semantic_similarity: float | None = None
     structured_match: bool = True
-    match_reasons: List[str] = Field(default_factory=list)
-    attributes: Dict[str, Any] = Field(default_factory=dict)
-    evidence: List[SearchEvidenceProvenance] = Field(default_factory=list)
-    unknowns: List[str] = Field(default_factory=list)
+    match_reasons: list[str] = Field(default_factory=list)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    evidence: list[SearchEvidenceProvenance] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
 
 
 class SearchExecutionResult(BaseModel):
@@ -318,9 +317,9 @@ class SearchExecutionResult(BaseModel):
     target_type: SearchTargetType
     search_mode: SearchMode
     parsed_query: ParsedSearchQuery
-    validated_sql: Optional[ValidatedParametricQuery] = None
+    validated_sql: ValidatedParametricQuery | None = None
     total_matches: int
     returned_count: int
-    items: List[SearchResultItem]
+    items: list[SearchResultItem]
     execution_time_ms: float
-    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))

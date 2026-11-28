@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 import math
-from datetime import date, datetime
+from datetime import date
 from typing import Any
 
 from app.opportunity_engine.intelligence import (
-    EpistemicClass,
     IntelligenceEvidence,
     IntelligenceValue,
     IntelligenceValueStatus,
@@ -242,8 +241,8 @@ class MasterDecisionEngine:
             }
         if hasattr(payload, "status") and hasattr(payload, "value"):
             return self._normalize_signal({
-                "status": getattr(payload, "status"),
-                "value": getattr(payload, "value"),
+                "status": payload.status,
+                "value": payload.value,
                 "confidence": getattr(payload, "confidence", None),
                 "reason": getattr(payload, "reason", None),
                 "model_version": getattr(payload, "model_version", None),
@@ -294,8 +293,7 @@ class MasterDecisionEngine:
             cleaned = value.strip()
             if not cleaned:
                 return None
-            if cleaned.endswith("%"):
-                cleaned = cleaned[:-1]
+            cleaned = cleaned.removesuffix("%")
             try:
                 numeric = float(cleaned)
                 if math.isnan(numeric):
@@ -308,7 +306,7 @@ class MasterDecisionEngine:
             return self._coerce_numeric_value(value.get("value"))
 
         if hasattr(value, "value"):
-            return self._coerce_numeric_value(getattr(value, "value"))
+            return self._coerce_numeric_value(value.value)
 
         return None
 
@@ -381,7 +379,7 @@ class MasterDecisionEngine:
                 if payload.get(key):
                     return True
         if hasattr(payload, "contradictory_evidence"):
-            return bool(getattr(payload, "contradictory_evidence"))
+            return bool(payload.contradictory_evidence)
         return False
 
     def _collect_contradictory_refs(self, payload: Any) -> list[str]:

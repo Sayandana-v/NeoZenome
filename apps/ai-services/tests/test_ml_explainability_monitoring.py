@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 from app.main import app
+from app.ml.router import get_shared_ml_services
 from app.ml.dataset import DatasetBuilder
 from app.ml.explainability import ExplainabilityEngine
 from app.ml.models import (
@@ -23,7 +24,6 @@ from app.ml.registry import ModelRegistry
 from app.ml.serving import ModelServingEngine
 from app.opportunity_engine.data.fixtures import list_fixture_assets
 from fastapi.testclient import TestClient
-
 
 def _tree_model(*, tenant_id: str | None = None, weights: dict | None = None) -> ModelArtifact:
     return ModelArtifact(
@@ -334,6 +334,7 @@ def test_monitoring_reports_versioned_drift_missingness_alerts_and_prediction_us
             model_name=model.name,
             model_version=model.version,
             feature_version="feature-v4",
+            failed_at=datetime(2026, 10, 5, tzinfo=timezone.utc),
             error_type="MissingRequiredFeaturesError",
             message="Required feature y missing",
             missing_features=["y"],
@@ -436,9 +437,23 @@ def test_monitoring_measures_performance_and_calibration_only_after_valid_outcom
 def test_explanation_and_monitoring_routes_use_prediction_scope_and_version():
     client = TestClient(app)
     asset = list_fixture_assets()[0]
+
+    _, registry = get_shared_ml_services()
+    model = _tree_model().model_copy(update={
+        "name": "opportunity_pursuit_logistic_regression",
+        "version": "v1.0.0",
+    })
+    registry.register(model)
+
     prediction_response = client.post(
         "/api/v1/ml/predict",
-        json={"entity_id": asset.id, "model_version": "v1.0.0", "model_name": "opportunity_pursuit_logistic_regression"},
+        json={
+            "entity_id": asset.id,
+            "features": {"x": 9.0, "y": 9.0},
+            "feature_version": "feature-v4",
+            "model_version": "v1.0.0",
+            "model_name": "opportunity_pursuit_logistic_regression",
+        },
     )
     assert prediction_response.status_code == 200
     prediction = prediction_response.json()

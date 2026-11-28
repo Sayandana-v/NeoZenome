@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import Dict, List
 from app.opportunity_engine.domain.schemas import (
     AssetIntelligence,
     BiologyProfileMetrics,
@@ -155,13 +154,14 @@ ZONGERTINIB_FIXTURE = AssetIntelligence(
         EvidenceItem(
             id="ev-zong-001",
             source_type="literature",
-            source_ref="PMID:38718468",
-            title="Selective HER2 oncogenic mutant inhibition by BI 1810631 (Zongertinib) spares wild-type EGFR",
-            citation="Nature Cancer, 2024; 5(5):712-728",
+            source_ref="UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED",
+            title="Unverified Zongertinib development fixture",
+            citation="Unverified publication attribution; do not treat as published literature.",
             publication_year=2024,
-            url="https://pubmed.ncbi.nlm.nih.gov/38718468/",
-            excerpt="BI 1810631 (zongertinib) exhibits >50-fold selectivity for HER2 mutations over wild-type EGFR, resulting in minimal EGFR-mediated dermatologic and GI toxicities in preclinical and early trial cohorts.",
+            url=None,
+            excerpt="Unverified seeded claim. Numerical and mechanistic assertions are excluded from verified evidence pending source-level validation.",
             polarity=EvidencePolarity.SUPPORTING,
+            is_verified=False,
             as_of_date="2024-05-08",
         ),
         EvidenceItem(
@@ -654,7 +654,7 @@ POZIOTINIB_FIXTURE = AssetIntelligence(
     ai_inferences=[],
 )
 
-ALL_FIXTURES: Dict[str, AssetIntelligence] = {
+ALL_FIXTURES: dict[str, AssetIntelligence] = {
     "zongertinib": ZONGERTINIB_FIXTURE,
     "neratinib": NERATINIB_FIXTURE,
     "tucatinib": TUCATINIB_FIXTURE,
@@ -666,5 +666,5 @@ def get_fixture_asset(asset_id: str) -> AssetIntelligence | None:
     return ALL_FIXTURES.get(asset_id.lower())
 
 
-def list_fixture_assets() -> List[AssetIntelligence]:
+def list_fixture_assets() -> list[AssetIntelligence]:
     return list(ALL_FIXTURES.values())

@@ -9,7 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.core.security import get_tenant_context
 from app.database.postgres import postgres_manager
 from app.knowledge.models import TenantContext
-from app.monitoring.models import MonitoringCategory, MonitoringEvent, MonitoringEventPage
+from app.monitoring.models import (
+    MonitoringCategory,
+    MonitoringEvent,
+    MonitoringEventPage,
+)
 
 router = APIRouter(prefix="/monitoring", tags=["Continuous Monitoring"])
 

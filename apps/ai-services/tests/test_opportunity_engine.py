@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
@@ -59,10 +59,14 @@ def test_evidence_provenance_and_polarity() -> None:
         all_ev = a.supporting_evidence + a.contradicting_evidence
         assert len(all_ev) > 0 or a.recommendation.action == StrategicAction.AVOID
         for ev in all_ev:
-            assert ev.source_ref.startswith(("PMID", "NCT", "FDA", "US-", "AACR"))
+            if ev.source_ref.startswith("UNVERIFIED:"):
+                assert ev.source_ref == "UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED"
+                assert ev.is_verified is False
+            else:
+                assert ev.source_ref.startswith(("PMID", "NCT", "FDA", "US-", "AACR"))
+                assert ev.is_verified is True
             assert ev.as_of_date != ""
             assert ev.polarity in (EvidencePolarity.SUPPORTING, EvidencePolarity.CONTRADICTING)
-            assert ev.is_verified is True
 
     # Check Zongertinib specifically has contradicting evidence regarding resistance
     zong = get_fixture_asset("zongertinib")
@@ -195,3 +199,4 @@ def test_regulatory_and_fto_disclaimer_present() -> None:
     assets = list_fixture_assets()
     for a in assets:
         assert "not constitute formal legal opinion" in a.business_profile.fto_legal_disclaimer
+

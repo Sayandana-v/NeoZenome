@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import logging
-from datetime import date
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any
 from uuid import UUID, uuid4
 
 from .models import (
-    CANONICAL_ONCOLOGY_RELATIONSHIPS,
     CANONICAL_RELATIONSHIP_CATEGORY_MAP,
     AssetOpportunityGraph,
     EdgeEvidenceProvenance,
@@ -37,12 +35,12 @@ class OncologyKnowledgeGraphEngine:
     """
 
     def __init__(self) -> None:
-        self._nodes: Dict[UUID, KGNode] = {}
-        self._nodes_by_type: Dict[KGNodeType, List[KGNode]] = {}
-        self._nodes_by_external_id: Dict[str, KGNode] = {}
-        self._edges: Dict[UUID, KGEdge] = {}
-        self._outgoing_edges: Dict[UUID, List[KGEdge]] = {}
-        self._incoming_edges: Dict[UUID, List[KGEdge]] = {}
+        self._nodes: dict[UUID, KGNode] = {}
+        self._nodes_by_type: dict[KGNodeType, list[KGNode]] = {}
+        self._nodes_by_external_id: dict[str, KGNode] = {}
+        self._edges: dict[UUID, KGEdge] = {}
+        self._outgoing_edges: dict[UUID, list[KGEdge]] = {}
+        self._incoming_edges: dict[UUID, list[KGEdge]] = {}
         self._load_canonical_oncology_graph()
 
     # --------------------------------------------------------------------------
@@ -55,8 +53,8 @@ class OncologyKnowledgeGraphEngine:
         external_id: str,
         name: str,
         display_label: str,
-        properties: Optional[Dict[str, Any]] = None,
-        node_id: Optional[UUID] = None,
+        properties: dict[str, Any] | None = None,
+        node_id: UUID | None = None,
     ) -> KGNode:
         if external_id in self._nodes_by_external_id:
             return self._nodes_by_external_id[external_id]
@@ -80,8 +78,8 @@ class OncologyKnowledgeGraphEngine:
         relationship_type: KGRelationshipType,
         target_node_id: UUID,
         confidence: float = 1.0,
-        properties: Optional[Dict[str, Any]] = None,
-        evidence: Optional[List[EdgeEvidenceProvenance]] = None,
+        properties: dict[str, Any] | None = None,
+        evidence: list[EdgeEvidenceProvenance] | None = None,
         strict_provenance: bool = True,
     ) -> KGEdge:
         """
@@ -107,20 +105,20 @@ class OncologyKnowledgeGraphEngine:
         self._incoming_edges.setdefault(target_node_id, []).append(edge)
         return edge
 
-    def get_node(self, node_id: UUID) -> Optional[KGNode]:
+    def get_node(self, node_id: UUID) -> KGNode | None:
         return self._nodes.get(node_id)
 
-    def get_node_by_external_id(self, external_id: str) -> Optional[KGNode]:
+    def get_node_by_external_id(self, external_id: str) -> KGNode | None:
         """Resolve a canonical node by its external identifier."""
         return self._nodes_by_external_id.get(external_id)
 
-    def get_outgoing_edges(self, node_id: UUID, rel_type: Optional[KGRelationshipType] = None) -> List[KGEdge]:
+    def get_outgoing_edges(self, node_id: UUID, rel_type: KGRelationshipType | None = None) -> list[KGEdge]:
         edges = self._outgoing_edges.get(node_id, [])
         if rel_type:
             return [e for e in edges if e.relationship_type == rel_type]
         return edges
 
-    def get_incoming_edges(self, node_id: UUID, rel_type: Optional[KGRelationshipType] = None) -> List[KGEdge]:
+    def get_incoming_edges(self, node_id: UUID, rel_type: KGRelationshipType | None = None) -> list[KGEdge]:
         edges = self._incoming_edges.get(node_id, [])
         if rel_type:
             return [e for e in edges if e.relationship_type == rel_type]
@@ -140,7 +138,7 @@ class OncologyKnowledgeGraphEngine:
             raise KeyError(f"Asset node '{asset_id}' not found in knowledge graph.")
 
         outgoing = self._outgoing_edges.get(asset_id, [])
-        by_category: Dict[str, List[RelationshipProvenanceDetail]] = {
+        by_category: dict[str, list[RelationshipProvenanceDetail]] = {
             cat: [] for cat in CANONICAL_RELATIONSHIP_CATEGORY_MAP.keys()
         }
 
@@ -200,13 +198,13 @@ class OncologyKnowledgeGraphEngine:
         self,
         asset_id: UUID,
         category: str,
-    ) -> List[RelationshipProvenanceDetail]:
+    ) -> list[RelationshipProvenanceDetail]:
         """Queries relationships of a specific canonical category for an asset."""
         opp_graph = self.get_asset_opportunity_graph(asset_id)
         cat_key = category.strip().lower().replace(" ", "_").replace("-", "_")
         return opp_graph.relationships_by_category.get(cat_key, [])
 
-    def validate_all_graph_relationships_have_provenance(self) -> Tuple[bool, int, List[UUID]]:
+    def validate_all_graph_relationships_have_provenance(self) -> tuple[bool, int, list[UUID]]:
         """
         Audits that 100% of relationships in the graph retain evidence provenance.
         Returns: (all_valid: bool, total_edges: int, invalid_edge_ids: List[UUID])
@@ -217,11 +215,11 @@ class OncologyKnowledgeGraphEngine:
         ]
         return len(invalid_edges) == 0, len(self._edges), invalid_edges
 
-    def get_provenance_audit_summary(self) -> Dict[str, Any]:
+    def get_provenance_audit_summary(self) -> dict[str, Any]:
         """Provides an evidence provenance audit summary across the entire knowledge graph."""
         total_edges = len(self._edges)
         edges_with_provenance = sum(1 for e in self._edges.values() if e.evidence_lineage)
-        evidence_type_counts: Dict[str, int] = {}
+        evidence_type_counts: dict[str, int] = {}
 
         for edge in self._edges.values():
             for ev in edge.evidence_lineage:
@@ -247,7 +245,7 @@ class OncologyKnowledgeGraphEngine:
         """Question 1: What assets target HER2?"""
         q_text = "What assets target HER2?"
         target_node = self._nodes_by_external_id.get("TARGET:HER2")
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         if target_node:
             for edge in self.get_incoming_edges(target_node.id, KGRelationshipType.TARGETS):
@@ -289,7 +287,7 @@ class OncologyKnowledgeGraphEngine:
         """Question 2: Which HER2 assets are CNS-active?"""
         q_text = "Which HER2 assets are CNS-active?"
         her2_q1 = self.answer_question_1_assets_targeting_her2()
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for m in her2_q1.matches:
             asset_node = self.get_node(m.asset_id)
@@ -324,46 +322,76 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_3_her2_mutations_vs_amplification(self) -> OncologyGraphQueryResult:
         """Question 3: Which assets target HER2 mutations rather than amplification?"""
         q_text = "Which assets target HER2 mutations rather than amplification?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
-            if asset.properties.get("selectivity_profile") == "MUTANT_SELECTIVE":
-                # Find mutation nodes connected
-                mutation_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.HARBORS_MUTATION)
-                mutation_nodes = [self.get_node(e.target_node_id) for e in mutation_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
-                for e in mutation_edges:
-                    all_evidence.extend(e.evidence_lineage)
+            if asset.properties.get("selectivity_profile") != "MUTANT_SELECTIVE":
+                continue
 
-                matches.append(
-                    GraphPathMatch(
-                        asset_id=asset.id,
-                        asset_name=asset.name,
-                        matched_nodes=[
-                            GraphNodeSummary(
-                                node_id=asset.id,
-                                node_type=asset.node_type,
-                                name=asset.name,
-                                display_label=asset.display_label,
-                                properties=asset.properties,
-                            )
-                        ] + [
-                            GraphNodeSummary(
-                                node_id=mn.id,
-                                node_type=mn.node_type,
-                                name=mn.name,
-                                display_label=mn.display_label,
-                                properties=mn.properties,
-                            )
-                            for mn in mutation_nodes if mn
-                        ],
-                        evidence_lineage=all_evidence,
-                        explanation=(
-                            f"{asset.name} is a mutant-selective inhibitor designed specifically for activating HER2 TKD mutations "
-                            f"(e.g., {[m.name for m in mutation_nodes if m]}) while sparing wild-type EGFR to expand therapeutic index."
-                        ),
-                    )
+            # Only include mutation edges with positive, supporting,
+            # source-linked evidence. Unverified fixture edges stay excluded.
+            mutation_edges = [
+                edge
+                for edge in self.get_outgoing_edges(asset.id, KGRelationshipType.HARBORS_MUTATION)
+                if edge.confidence > 0
+                and any(
+                    evidence.polarity.upper() == "SUPPORTING"
+                    and evidence.confidence > 0
+                    and bool(evidence.source_citation.strip())
+                    for evidence in edge.evidence_lineage
                 )
+            ]
+
+            if not mutation_edges:
+                continue
+
+            mutation_nodes = [
+                node
+                for edge in mutation_edges
+                if (node := self.get_node(edge.target_node_id)) is not None
+            ]
+            if not mutation_nodes:
+                continue
+
+            all_evidence: list[EdgeEvidenceProvenance] = [
+                evidence
+                for edge in mutation_edges
+                for evidence in edge.evidence_lineage
+                if evidence.polarity.upper() == "SUPPORTING"
+                and evidence.confidence > 0
+                and evidence.source_url
+            ]
+
+            matches.append(
+                GraphPathMatch(
+                    asset_id=asset.id,
+                    asset_name=asset.name,
+                    matched_nodes=[
+                        GraphNodeSummary(
+                            node_id=asset.id,
+                            node_type=asset.node_type,
+                            name=asset.name,
+                            display_label=asset.display_label,
+                            properties=asset.properties,
+                        )
+                    ] + [
+                        GraphNodeSummary(
+                            node_id=node.id,
+                            node_type=node.node_type,
+                            name=node.name,
+                            display_label=node.display_label,
+                            properties=node.properties,
+                        )
+                        for node in mutation_nodes
+                    ],
+                    evidence_lineage=all_evidence,
+                    explanation=(
+                        f"{asset.name} is classified as mutant-selective, with source-supported activity against HER2 mutation(s): "
+                        f"{[node.name for node in mutation_nodes]}. "
+                        "Only mutation relationships with positive supporting evidence are included."
+                    ),
+                )
+            )
 
         return OncologyGraphQueryResult(
             question_id=3,
@@ -375,12 +403,12 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_4_phase_1_2_clinical_evidence(self) -> OncologyGraphQueryResult:
         """Question 4: Which assets have Phase I/II clinical evidence?"""
         q_text = "Which assets have Phase I/II clinical evidence?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             trial_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.EVALUATED_IN_TRIAL)
             phase_1_2_trials = []
-            trial_evidence: List[EdgeEvidenceProvenance] = []
+            trial_evidence: list[EdgeEvidenceProvenance] = []
 
             for edge in trial_edges:
                 trial_node = self.get_node(edge.target_node_id)
@@ -428,7 +456,7 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_5_biomarker_defined_populations(self) -> OncologyGraphQueryResult:
         """Question 5: Which assets have biomarker-defined populations?"""
         q_text = "Which assets have biomarker-defined populations?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             bio_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER)
@@ -437,7 +465,7 @@ class OncologyKnowledgeGraphEngine:
             if bio_edges:
                 bio_nodes = [self.get_node(e.target_node_id) for e in bio_edges if self.get_node(e.target_node_id)]
                 pop_nodes = [self.get_node(e.target_node_id) for e in pop_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
+                all_evidence: list[EdgeEvidenceProvenance] = []
                 for e in bio_edges + pop_edges:
                     all_evidence.extend(e.evidence_lineage)
 
@@ -487,13 +515,13 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_6_known_resistance_mechanisms(self) -> OncologyGraphQueryResult:
         """Question 6: Which assets have known resistance mechanisms?"""
         q_text = "Which assets have known resistance mechanisms?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             res_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.ACQUIRES_RESISTANCE)
             if res_edges:
                 res_nodes = [self.get_node(e.target_node_id) for e in res_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
+                all_evidence: list[EdgeEvidenceProvenance] = []
                 for e in res_edges:
                     all_evidence.extend(e.evidence_lineage)
 
@@ -534,7 +562,7 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_7_combinations_addressing_resistance(self) -> OncologyGraphQueryResult:
         """Question 7: Which combinations address those mechanisms?"""
         q_text = "Which combinations address those mechanisms?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             res_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.ACQUIRES_RESISTANCE)
@@ -543,7 +571,7 @@ class OncologyKnowledgeGraphEngine:
             if comb_edges:
                 res_nodes = [self.get_node(e.target_node_id) for e in res_edges if self.get_node(e.target_node_id)]
                 comb_nodes = [self.get_node(e.target_node_id) for e in comb_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
+                all_evidence: list[EdgeEvidenceProvenance] = []
                 for e in comb_edges + res_edges:
                     all_evidence.extend(e.evidence_lineage)
 
@@ -593,14 +621,14 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_8_assets_with_licensing_signals(self) -> OncologyGraphQueryResult:
         """Question 8: Which assets have licensing signals?"""
         q_text = "Which assets have licensing signals?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             licensing_status = asset.properties.get("licensing_status", "")
             if licensing_status in ("VERIFIED_AVAILABLE", "POTENTIALLY_AVAILABLE"):
                 lic_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.SUBJECT_TO_LICENSE)
                 lic_nodes = [self.get_node(e.target_node_id) for e in lic_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
+                all_evidence: list[EdgeEvidenceProvenance] = []
                 for e in lic_edges:
                     all_evidence.extend(e.evidence_lineage)
 
@@ -641,7 +669,7 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_9_academic_programs_with_commercial_potential(self) -> OncologyGraphQueryResult:
         """Question 9: Which academic programs have commercial potential?"""
         q_text = "Which academic programs have commercial potential?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             academic_origin = asset.properties.get("academic_origin")
@@ -651,7 +679,7 @@ class OncologyKnowledgeGraphEngine:
                 patent_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.COVERED_BY_PATENT)
                 matched_inst = [self.get_node(e.target_node_id) for e in inst_edges if self.get_node(e.target_node_id)]
                 matched_patents = [self.get_node(e.target_node_id) for e in patent_edges if self.get_node(e.target_node_id)]
-                all_evidence: List[EdgeEvidenceProvenance] = []
+                all_evidence: list[EdgeEvidenceProvenance] = []
                 for e in inst_edges + patent_edges:
                     all_evidence.extend(e.evidence_lineage)
 
@@ -696,9 +724,9 @@ class OncologyKnowledgeGraphEngine:
     def answer_question_10_competitors_in_same_population(self) -> OncologyGraphQueryResult:
         """Question 10: Which assets compete in the same population?"""
         q_text = "Which assets compete in the same population?"
-        matches: List[GraphPathMatch] = []
+        matches: list[GraphPathMatch] = []
 
-        seen_pairs: Set[Tuple[UUID, UUID]] = set()
+        seen_pairs: set[tuple[UUID, UUID]] = set()
 
         for asset in self._nodes_by_type.get(KGNodeType.ASSET, []):
             comp_edges = self.get_outgoing_edges(asset.id, KGRelationshipType.COMPETES_WITH)
@@ -788,8 +816,22 @@ class OncologyKnowledgeGraphEngine:
         n_trial_zenith20 = self.add_node(KGNodeType.TRIAL, "TRIAL:NCT03318939", "ZENITH20 (NCT03318939)", "Poziotinib in Pretreated NSCLC with HER2 Exon 20 Insertion", {"phase": "Phase 2", "status": "COMPLETED"})
 
         # Nodes: Publications
-        n_pub_nature = self.add_node(KGNodeType.PUBLICATION, "PUB:PMID38718468", "Wilding et al. Nature Cancer 2024", "Selective HER2 oncogenic mutant inhibition by BI 1810631 (Zongertinib)", {"journal": "Nature Cancer", "year": 2024})
+        n_pub_nature = self.add_node(KGNodeType.PUBLICATION, "PUB:UNVERIFIED_ZONGERTINIB_SEED", "Unverified Zongertinib development fixture", "Unverified publication attribution", {"status": "UNVERIFIED_DEVELOPMENT_FIXTURE"})
         n_pub_nejm = self.add_node(KGNodeType.PUBLICATION, "PUB:PMID31825569", "Murthy et al. NEJM 2020", "Tucatinib, Trastuzumab, and Capecitabine for HER2-Positive Metastatic Breast Cancer", {"journal": "NEJM", "year": 2020})
+        n_pub_wilding = self.add_node(
+            KGNodeType.PUBLICATION,
+            "PUB:PMID39248702",
+            "Wilding et al. Cancer Discovery 2025",
+            "HER2-mutant cancers treated with zongertinib",
+            {
+                "journal": "Cancer Discovery",
+                "year": 2025,
+                "pmid": "39248702",
+                "doi": "10.1158/2159-8290.CD-24-0306",
+                "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC11726021/",
+                "status": "VERIFIED",
+            },
+        )
 
         # Nodes: Companies & Institutions
         n_comp_boehringer = self.add_node(KGNodeType.COMPANY, "COMP:BOEHRINGER", "Boehringer Ingelheim", "Boehringer Ingelheim International GmbH", {})
@@ -827,8 +869,8 @@ class OncologyKnowledgeGraphEngine:
             "Zongertinib (BI 1810631)",
             {
                 "selectivity_profile": "MUTANT_SELECTIVE",
-                "cns_active": True,
-                "cns_data": {"brain_plasma_ratio": 0.42, "intracranial_orr": "41.2%"},
+                "cns_active": None,
+                "cns_data": {"status": "UNVERIFIED_PENDING_SOURCE_VALIDATION"},
                 "licensing_status": "NO_PUBLIC_LICENSING_SIGNAL",
                 "academic_origin": "Boehringer Ingelheim Regional Center Vienna (RCV)",
             },
@@ -838,33 +880,48 @@ class OncologyKnowledgeGraphEngine:
         ev_zong_nat = [
             EdgeEvidenceProvenance(
                 evidence_type="LITERATURE",
-                source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                source_url="https://doi.org/10.1038/s43018-024-00778-5",
-                confidence=1.0,
+                source_citation="Unverified development fixture; publication attribution withdrawn",
+                source_url=None,
+                confidence=0.0,
+            )
+        ]
+
+        # Source-supported V777L clinical response; do not reuse this
+        # provenance for the other unverified Zongertinib graph relationships.
+        ev_zong_v777l = [
+            EdgeEvidenceProvenance(
+                evidence_type="LITERATURE",
+                source_citation=(
+                    "Wilding et al. Cancer Discovery. 2025;15(1):119-138. "
+                    "PMID:39248702; DOI:10.1158/2159-8290.CD-24-0306. "
+                    "Clinical partial response in HER2 V777L-mutant breast cancer."
+                ),
+                source_url="https://pmc.ncbi.nlm.nih.gov/articles/PMC11726021/",
+                confidence=0.95,
             )
         ]
 
         # Edges for Zongertinib across all relationship types
-        self.add_edge(n_asset_zong.id, KGRelationshipType.TARGETS, n_her2_target.id, 1.0, {"potency_ic50_nm": 2.4}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.INVOLVES_GENE, n_erbb2_gene.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_ex20.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_l755s.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_v777l.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.MODULATES_PATHWAY, n_path_rtk.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.TREATS_DISEASE, n_dis_nsclc.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.INDICATED_FOR, n_ind_her2_nsclc.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER, n_bio_ex20.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER, n_bio_l755s.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.ENROLLS_POPULATION, n_pop_her2_nsclc.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.EVALUATED_IN_TRIAL, n_trial_beamion.id, 1.0, {"phase": "Phase 1/Phase 2"}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.REPORTED_IN_PUB, n_pub_nature.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.DEVELOPED_BY_COMPANY, n_comp_boehringer.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.ORIGINATED_AT_INSTITUTION, n_inst_rcv.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.ACQUIRES_RESISTANCE, n_res_er.id, 0.95, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.OVERCOMES_RESISTANCE_VIA, n_comb_fulvestrant.id, 0.95, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.COVERED_BY_PATENT, n_pat_zong.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.SUBJECT_TO_LICENSE, n_lic_zong.id, 1.0, {}, ev_zong_nat)
-        self.add_edge(n_asset_zong.id, KGRelationshipType.GOVERNED_BY_REGULATORY_EVENT, n_reg_zong_btd.id, 1.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.TARGETS, n_her2_target.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.INVOLVES_GENE, n_erbb2_gene.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_ex20.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_l755s.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.HARBORS_MUTATION, n_mut_v777l.id, 0.95, {}, ev_zong_v777l)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.MODULATES_PATHWAY, n_path_rtk.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.TREATS_DISEASE, n_dis_nsclc.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.INDICATED_FOR, n_ind_her2_nsclc.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER, n_bio_ex20.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER, n_bio_l755s.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.ENROLLS_POPULATION, n_pop_her2_nsclc.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.EVALUATED_IN_TRIAL, n_trial_beamion.id, 0.0, {"phase": "Phase 1/Phase 2"}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.REPORTED_IN_PUB, n_pub_wilding.id, 0.95, {}, ev_zong_v777l)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.DEVELOPED_BY_COMPANY, n_comp_boehringer.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.ORIGINATED_AT_INSTITUTION, n_inst_rcv.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.ACQUIRES_RESISTANCE, n_res_er.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.OVERCOMES_RESISTANCE_VIA, n_comb_fulvestrant.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.COVERED_BY_PATENT, n_pat_zong.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.SUBJECT_TO_LICENSE, n_lic_zong.id, 0.0, {}, ev_zong_nat)
+        self.add_edge(n_asset_zong.id, KGRelationshipType.GOVERNED_BY_REGULATORY_EVENT, n_reg_zong_btd.id, 0.0, {}, ev_zong_nat)
 
         # ==============================================================================
         # Asset 2: Tucatinib (Tukysa)
@@ -948,7 +1005,8 @@ class OncologyKnowledgeGraphEngine:
         self.add_edge(n_asset_pozi.id, KGRelationshipType.STRATIFIED_BY_BIOMARKER, n_bio_ex20.id, 1.0, {}, ev_pozi)
         self.add_edge(n_asset_pozi.id, KGRelationshipType.ENROLLS_POPULATION, n_pop_her2_nsclc.id, 1.0, {}, ev_pozi)
         self.add_edge(n_asset_pozi.id, KGRelationshipType.EVALUATED_IN_TRIAL, n_trial_zenith20.id, 1.0, {"phase": "Phase 2"}, ev_pozi)
-        self.add_edge(n_asset_pozi.id, KGRelationshipType.REPORTED_IN_PUB, n_pub_nature.id, 0.90, {}, ev_pozi)
+        # No publication edge is asserted here: the former target was an
+        # unverified Zongertinib development placeholder, not Poziotinib literature.
         self.add_edge(n_asset_pozi.id, KGRelationshipType.DEVELOPED_BY_COMPANY, n_comp_hanmi.id, 1.0, {}, ev_pozi)
         self.add_edge(n_asset_pozi.id, KGRelationshipType.ORIGINATED_AT_INSTITUTION, n_inst_mdanderson.id, 1.0, {}, ev_pozi)
         self.add_edge(n_asset_pozi.id, KGRelationshipType.ACQUIRES_RESISTANCE, n_res_c805s.id, 0.90, {}, ev_pozi)

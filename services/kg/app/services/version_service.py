@@ -1,11 +1,12 @@
 import uuid
-from datetime import datetime, timezone
-from typing import List, Dict, Any, Optional
-from app.database.neo4j import neo4j_manager
-from app.cypher import queries
-from app.utils.logging import get_logger
+from datetime import UTC, datetime
+from typing import Any
+
 from app.core.canonical_security import CanonicalPrincipal
 from app.core.neo4j_security import tenant_scope
+from app.cypher import queries
+from app.database.neo4j import neo4j_manager
+from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
 
@@ -14,12 +15,12 @@ class VersionNotFoundError(Exception):
 
 class VersionService:
     @staticmethod
-    async def create_new_version(description: Optional[str] = None, *, principal: CanonicalPrincipal) -> int:
+    async def create_new_version(description: str | None = None, *, principal: CanonicalPrincipal) -> int:
         scope = tenant_scope(principal)
         async with neo4j_manager.get_session() as session:
             version_number = await session.execute_write(queries.get_next_version_number, scope=scope)
             version_id = str(uuid.uuid4())
-            created_at = datetime.now(timezone.utc).isoformat()
+            created_at = datetime.now(UTC).isoformat()
             desc = description or f"Import version {version_number}"
             await session.execute_write(
                 queries.create_version,
@@ -42,7 +43,7 @@ class VersionService:
             return await session.execute_read(queries.get_max_active_version, scope=scope)
 
     @staticmethod
-    async def list_versions(principal: CanonicalPrincipal) -> List[Dict[str, Any]]:
+    async def list_versions(principal: CanonicalPrincipal) -> list[dict[str, Any]]:
         scope = tenant_scope(principal)
         async with neo4j_manager.get_session() as session:
             return await session.execute_read(queries.list_versions, scope=scope)

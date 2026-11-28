@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from .models import (
@@ -34,9 +34,9 @@ class RegulatoryIntelligenceService:
     """
 
     def __init__(self) -> None:
-        self._events_by_id: Dict[UUID, RegulatoryEventRecord] = {}
-        self._events_by_asset: Dict[UUID, List[RegulatoryEventRecord]] = {}
-        self._audit_log: List[Dict[str, Any]] = []
+        self._events_by_id: dict[UUID, RegulatoryEventRecord] = {}
+        self._events_by_asset: dict[UUID, list[RegulatoryEventRecord]] = {}
+        self._audit_log: list[dict[str, Any]] = []
         self._load_reference_fixtures()
 
     def record_event(
@@ -66,21 +66,21 @@ class RegulatoryIntelligenceService:
 
     def batch_record_events(
         self,
-        events: List[RegulatoryEventRecord],
+        events: list[RegulatoryEventRecord],
         strict: bool = False,
-    ) -> List[RegulatoryEventRecord]:
+    ) -> list[RegulatoryEventRecord]:
         """Batch records and validates multiple regulatory events."""
         return [self.record_event(e, strict=strict) for e in events]
 
-    def get_event(self, event_id: UUID) -> Optional[RegulatoryEventRecord]:
+    def get_event(self, event_id: UUID) -> RegulatoryEventRecord | None:
         """Retrieves a single regulatory event by UUID."""
         return self._events_by_id.get(event_id)
 
     def get_events_by_type(
         self,
         event_type: RegulatoryEventType,
-        cutoff_date: Optional[date] = None,
-    ) -> List[RegulatoryEventRecord]:
+        cutoff_date: date | None = None,
+    ) -> list[RegulatoryEventRecord]:
         """Retrieves all events matching a given RegulatoryEventType, optionally capped at cutoff_date."""
         matches = [e for e in self._events_by_id.values() if e.event.event_type == event_type]
         if cutoff_date:
@@ -90,9 +90,9 @@ class RegulatoryIntelligenceService:
     def get_asset_timeline(
         self,
         asset_id: UUID,
-        cutoff_date: Optional[date] = None,
+        cutoff_date: date | None = None,
         include_rejected: bool = False,
-    ) -> List[RegulatoryEventRecord]:
+    ) -> list[RegulatoryEventRecord]:
         """
         Retrieves the complete regulatory timeline for an asset.
         If cutoff_date is provided, enforces temporal intelligence by suppressing
@@ -115,8 +115,8 @@ class RegulatoryIntelligenceService:
         self,
         asset_id: UUID,
         cutoff_date: date,
-        indication_name: Optional[str] = None,
-    ) -> Dict[str, Any]:
+        indication_name: str | None = None,
+    ) -> dict[str, Any]:
         """
         Synthesizes the verifiable regulatory standing of an asset as of a specific cutoff date.
         """

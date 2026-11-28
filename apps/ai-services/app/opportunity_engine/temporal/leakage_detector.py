@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import hashlib
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from .models import (
@@ -18,7 +18,6 @@ class InformationLeakageError(ValueError):
     Raised when an information leakage violation is detected:
     an entity dated after the prediction cutoff date was accessed or exposed.
     """
-    pass
 
 
 class InformationLeakageDetector:
@@ -39,15 +38,15 @@ class InformationLeakageDetector:
         cls,
         asset_id: UUID,
         cutoff_date: date,
-        eligible_items: List[Dict[str, Any]],
-        suppressed_items: List[Dict[str, Any]],
+        eligible_items: list[dict[str, Any]],
+        suppressed_items: list[dict[str, Any]],
         strict: bool = True,
     ) -> LeakageAuditReport:
         """
         Audits a set of eligible vs suppressed items against the cutoff date.
         If strict=True, raises InformationLeakageError on the first violation.
         """
-        violations: List[LeakageViolation] = []
+        violations: list[LeakageViolation] = []
 
         for item in eligible_items:
             item_id = str(item.get("id", item.get("source_id", "unknown")))
@@ -125,7 +124,7 @@ class InformationLeakageDetector:
         hasher = hashlib.sha256()
         hasher.update(str(asset_id).encode("utf-8"))
         hasher.update(str(cutoff_date).encode("utf-8"))
-        hasher.update(f"eligible:{len(eligible_items)};suppressed:{len(suppressed_items)}".encode("utf-8"))
+        hasher.update(f"eligible:{len(eligible_items)};suppressed:{len(suppressed_items)}".encode())
         audit_hash = hasher.hexdigest()
 
         audit_passed = len(violations) == 0
@@ -142,22 +141,22 @@ class InformationLeakageDetector:
     @classmethod
     def audit_features(
         cls,
-        features: Dict[str, Any],
+        features: dict[str, Any],
         cutoff_date: date,
         strict: bool = True,
-    ) -> List[LeakageViolation]:
+    ) -> list[LeakageViolation]:
         """
         Audits model input features and training samples to guarantee zero
         post-cutoff information enters historical models.
         """
-        violations: List[LeakageViolation] = []
+        violations: list[LeakageViolation] = []
 
         for feat_name, feat_val in features.items():
             feat_date = None
             if isinstance(feat_val, dict):
                 # Inspect date attributes inside nested feature dicts
                 for key in ["as_of_date", "timestamp", "date", "event_date", "publication_date", "observation_date"]:
-                    if key in feat_val and feat_val[key]:
+                    if feat_val.get(key):
                         d = feat_val[key]
                         feat_date = date.fromisoformat(d) if isinstance(d, str) else d
                         break
@@ -192,14 +191,14 @@ class InformationLeakageDetector:
     @classmethod
     def audit_outcomes(
         cls,
-        outcomes: List[OutcomeAvailability],
+        outcomes: list[OutcomeAvailability],
         cutoff_date: date,
         strict: bool = True,
-    ) -> List[LeakageViolation]:
+    ) -> list[LeakageViolation]:
         """
         Audits outcomes to ensure no future public disclosure was included.
         """
-        violations: List[LeakageViolation] = []
+        violations: list[LeakageViolation] = []
         for out in outcomes:
             if out.publicly_known_date > cutoff_date:
                 days_post = (out.publicly_known_date - cutoff_date).days

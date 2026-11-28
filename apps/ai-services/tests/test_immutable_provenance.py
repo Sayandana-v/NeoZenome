@@ -1,4 +1,4 @@
-from datetime import date
+﻿from datetime import date
 from pathlib import Path
 from uuid import UUID, uuid4
 import pytest
@@ -306,8 +306,11 @@ def test_provenance_api_endpoints(client: TestClient):
     assert trace_data["chain_length"] == 7
     assert trace_data["action"] == "PURSUE"
     assert len(trace_data["underlying_sources"]) >= 3
-    assert any(s["source_id"] == "PMID:38718468" for s in trace_data["underlying_sources"])
-    assert any(s["source_id"] == "NCT04886804" for s in trace_data["underlying_sources"])
+    source_ids = {s["source_id"] for s in trace_data["underlying_sources"]}
+    assert "UNVERIFIED:ZONGERTINIB-PUBLICATION-SEED" in source_ids
+    assert "NCT04886804" in source_ids
+    assert "AACR-2023-4521" in source_ids
+    assert "PMID:38718468" not in source_ids
     assert trace_data["terminal_decision"]["stage"] == "decision_input"
     assert trace_data["model_output_step"]["stage"] == "model_output"
     assert trace_data["model_input_step"]["stage"] == "model_input"
@@ -327,3 +330,4 @@ def test_migration_031_exists():
     assert "CREATE TABLE IF NOT EXISTS provenance_nodes" in content
     assert "CREATE TABLE IF NOT EXISTS provenance_edges" in content
     assert "CREATE TABLE IF NOT EXISTS provenance_merkle_audits" in content
+

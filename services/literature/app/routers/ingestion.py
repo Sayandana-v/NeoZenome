@@ -1,5 +1,5 @@
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -92,7 +92,7 @@ async def start_ingestion(
                 status_code=503,
                 detail=f"{req.source} ingestion requires the PostgreSQL-backed durable job processor",
             )
-        from app.database.models import job_store, IngestionJobState
+        from app.database.models import IngestionJobState, job_store
         from app.main import literature_service
         job_id_str = str(job_id)
         job_state = IngestionJobState(
@@ -115,7 +115,7 @@ async def start_ingestion(
             result=updated_job.result
         )
 
-    created_at = datetime.now(timezone.utc)
+    created_at = datetime.now(UTC)
     auth_context = _verified_job_claims(auth_payload, tenant)
     async with _scoped_acquire(tenant.organization_id) as connection:
         await connection.execute(

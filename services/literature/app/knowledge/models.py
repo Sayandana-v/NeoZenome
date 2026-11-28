@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 # Fixed namespace so the same (category, text) pair always resolves to the
@@ -163,10 +163,10 @@ class KnowledgeMetadata:
     project_id: str | None = None
     version: int = 1
     created_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
     updated_at: str = field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+        default_factory=lambda: datetime.now(UTC).isoformat()
     )
     provenance: dict[str, Any] = field(default_factory=dict)
     citation: dict[str, Any] = field(default_factory=dict)

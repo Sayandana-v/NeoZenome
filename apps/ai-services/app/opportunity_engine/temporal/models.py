@@ -2,15 +2,13 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.opportunity_engine.domain.canonical_model import (
     DevelopmentStage,
-    EvidencePolarity,
-    ScientificEvidenceState,
     StrategicAction,
 )
 from app.opportunity_engine.domain.schemas import StageTransitionProbabilities
@@ -66,16 +64,16 @@ class EvidenceTemporalMetadata(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    publication_date: Optional[date] = None
-    observation_date: Optional[date] = None
-    trial_date: Optional[date] = None
-    outcome_date: Optional[date] = None
-    regulatory_date: Optional[date] = None
-    licensing_date: Optional[date] = None
-    prediction_cutoff: Optional[date] = None
-    public_availability_date: Optional[date] = None
+    publication_date: date | None = None
+    observation_date: date | None = None
+    trial_date: date | None = None
+    outcome_date: date | None = None
+    regulatory_date: date | None = None
+    licensing_date: date | None = None
+    prediction_cutoff: date | None = None
+    public_availability_date: date | None = None
 
-    def effective_public_date(self) -> Optional[date]:
+    def effective_public_date(self) -> date | None:
         """
         Calculates the earliest public disclosure date across public availability,
         publication, regulatory action, licensing, or outcome disclosure.
@@ -104,7 +102,7 @@ class EvidenceTemporalMetadata(BaseModel):
             return fallback is not None and fallback <= cutoff_date
         return eff_date <= cutoff_date
 
-    def get_date_by_field(self, field_name: str) -> Optional[date]:
+    def get_date_by_field(self, field_name: str) -> date | None:
         """Returns the specific date coordinate by field name."""
         field_map = {
             "publication_date": self.publication_date,
@@ -137,12 +135,12 @@ class TemporalQueryFilter(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    as_of_date: Optional[date] = None
-    start_date: Optional[date] = None
-    end_date: Optional[date] = None
+    as_of_date: date | None = None
+    start_date: date | None = None
+    end_date: date | None = None
     date_field: TemporalDateField = TemporalDateField.ANY_DATE
     enforce_prediction_cutoff: bool = True
-    prediction_cutoff: Optional[date] = None
+    prediction_cutoff: date | None = None
 
     def matches(self, meta: EvidenceTemporalMetadata) -> bool:
         """Evaluates whether evidence temporal metadata satisfies the filter."""
@@ -196,15 +194,15 @@ class TemporalCoordinates(BaseModel):
     Distinguishes all scientific temporal coordinates.
     """
     model_config = ConfigDict(from_attributes=True)
-    evidence_publication_date: Optional[date] = None
-    evidence_observation_date: Optional[date] = None
-    trial_date: Optional[date] = None
-    outcome_date: Optional[date] = None
-    regulatory_date: Optional[date] = None
-    licensing_date: Optional[date] = None
+    evidence_publication_date: date | None = None
+    evidence_observation_date: date | None = None
+    trial_date: date | None = None
+    outcome_date: date | None = None
+    regulatory_date: date | None = None
+    licensing_date: date | None = None
     prediction_cutoff_date: date
-    publicly_known_date: Optional[date] = None
-    public_availability_date: Optional[date] = None
+    publicly_known_date: date | None = None
+    public_availability_date: date | None = None
 
     def is_visible_at_cutoff(self) -> bool:
         """
@@ -250,12 +248,12 @@ class EvidenceCutoff(BaseModel):
     cutoff_date: date
     enforce_strict_publication_boundary: bool = True
     enforce_strict_public_disclosure_boundary: bool = True
-    description: Optional[str] = None
+    description: str | None = None
 
     def is_admissible(
         self,
-        event_date: Optional[date],
-        public_disclosure_date: Optional[date] = None,
+        event_date: date | None,
+        public_disclosure_date: date | None = None,
     ) -> bool:
         """
         Evaluates admissibility against cutoff. If either disclosure date or event date
@@ -286,7 +284,7 @@ class OutcomeAvailability(BaseModel):
     event_date: date
     publicly_known_date: date
     disclosure_source: str
-    disclosure_url: Optional[str] = None
+    disclosure_url: str | None = None
     is_favorable: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -319,7 +317,7 @@ class LeakageAuditReport(BaseModel):
     audit_passed: bool
     total_eligible_items: int
     total_suppressed_items: int
-    violations: List[LeakageViolation] = Field(default_factory=list)
+    violations: list[LeakageViolation] = Field(default_factory=list)
     audit_hash: str
     audit_timestamp: datetime = Field(default_factory=datetime.utcnow)
 
@@ -365,17 +363,17 @@ class HistoricalSnapshot(BaseModel):
     asset_id: UUID
     asset_name: str
     cutoff: EvidenceCutoff
-    prediction_cutoff: Optional[date] = None
-    evidence_cutoff: Optional[date] = None
+    prediction_cutoff: date | None = None
+    evidence_cutoff: date | None = None
     outcome_known_at_cutoff: bool = False
     stage_at_cutoff: DevelopmentStage
     owner_at_cutoff: str
     indication_at_cutoff: str
     prediction: PredictionSnapshot
-    known_outcomes_at_cutoff: List[OutcomeAvailability] = Field(default_factory=list)
-    suppressed_future_outcomes: List[OutcomeAvailability] = Field(default_factory=list)
-    ground_truth_post_cutoff_outcome: Optional[str] = None
-    accuracy_assessment: Optional[str] = None
+    known_outcomes_at_cutoff: list[OutcomeAvailability] = Field(default_factory=list)
+    suppressed_future_outcomes: list[OutcomeAvailability] = Field(default_factory=list)
+    ground_truth_post_cutoff_outcome: str | None = None
+    accuracy_assessment: str | None = None
     audit_report: LeakageAuditReport
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -396,15 +394,15 @@ class HistoricalEvaluationRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     asset_id: str
     prediction_cutoff: date
-    evidence_cutoff: Optional[date] = None
+    evidence_cutoff: date | None = None
     strict_audit: bool = True
 
 
 class HistoricalBatchEvaluationRequest(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    asset_ids: List[str]
+    asset_ids: list[str]
     prediction_cutoff: date
-    evidence_cutoff: Optional[date] = None
+    evidence_cutoff: date | None = None
     strict_audit: bool = True
 
 
@@ -426,5 +424,5 @@ class HistoricalTimelineResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     asset_id: str
     asset_name: str
-    milestones: List[HistoricalTimelineItem]
+    milestones: list[HistoricalTimelineItem]
 

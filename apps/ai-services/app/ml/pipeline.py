@@ -20,10 +20,9 @@ import math
 from datetime import date
 from statistics import median
 from typing import Any
-
-from .algorithms import SafetyMultiOutputLogisticRegression
 from uuid import UUID, uuid4
 
+from .algorithms import SafetyMultiOutputLogisticRegression
 from .models import (
     DatasetRecord,
     MLDataset,

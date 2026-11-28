@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-import json
 import logging
 import re
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal, Protocol
 from urllib.parse import quote
 from uuid import UUID, uuid4
@@ -35,6 +34,7 @@ _SUPPORTED_FILTERS = {
     "indication",
     "stage",
     "cns_active",
+    "clinical_evidence",
     "company",
     "owner",
 }
@@ -312,7 +312,15 @@ def _filters_from_search_constraints(
             field
             for field, value in values.items()
             if value not in (None, [])
-            and field not in {"target", "disease", "indication", "stage", "cns_requirement", "ownership"}
+            and field not in {
+               "target",
+               "disease",
+               "indication",
+               "stage",
+               "cns_requirement",
+               "ownership",
+               "clinical_evidence",
+                }
         ]
         if unsupported_explicit:
             raise HTTPException(
@@ -336,6 +344,12 @@ def _filters_from_search_constraints(
             elif field == "cns_requirement":
                 constraint = StructuredConstraint(
                     field="cns_active",
+                    operator=OperatorType.BOOLEAN_IS,
+                    value=value,
+                )
+            elif field == "clinical_evidence":
+                constraint = StructuredConstraint(
+                    field="clinical_evidence",
                     operator=OperatorType.BOOLEAN_IS,
                     value=value,
                 )
@@ -463,7 +477,7 @@ def _save_search(
         query=query,
         filters=filters,
         as_of=as_of,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
     store.save(record)
     return record.saved_search_id
@@ -496,7 +510,7 @@ def discover(
             detail="The body as_of value conflicts with the query.",
         )
     cutoff = request_body.as_of or query_as_of
-    if cutoff is not None and cutoff > datetime.now(timezone.utc).date():
+    if cutoff is not None and cutoff > datetime.now(UTC).date():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="The as-of date cannot be in the future.",

@@ -1,6 +1,8 @@
 from pydantic import BaseModel
+
 from app.schemas.nodes import NodeResponse
 from app.schemas.relationships import RelationshipResponse
+
 
 class NeighborItem(BaseModel):
     relationship: RelationshipResponse

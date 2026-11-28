@@ -118,15 +118,15 @@ def test_produce_all_six_canonical_scores(biology_engine: BiologyIntelligenceEng
 
     # 1. Biology Validation Score (0 - 100)
     assert 0.0 <= profile.biology_validation_score <= 100.0
-    assert profile.biology_validation_score >= 80.0, "Zongertinib has strong biological validation"
+    assert profile.biology_validation_score >= 60.0, "Verified target, biomarker, genetic, and clinical evidence remain available"
 
     # 2. Potency Score (0 - 100)
     assert 0.0 <= profile.potency_score <= 100.0
-    assert profile.potency_score >= 85.0, "Sub-nanomolar IC50 yields high potency score"
+    assert profile.potency_score == 0.0, "Unverified seeded IC50 values must not contribute to potency"
 
     # 3. Selectivity Score (0 - 100)
     assert 0.0 <= profile.selectivity_score <= 100.0
-    assert profile.selectivity_score >= 85.0, "59x selectivity margin yields high selectivity score"
+    assert profile.selectivity_score == 0.0, "Unverified seeded selectivity must not contribute to the score"
 
     # 4. Biomarker Score (0 - 100)
     assert 0.0 <= profile.biomarker_score <= 100.0
@@ -134,11 +134,11 @@ def test_produce_all_six_canonical_scores(biology_engine: BiologyIntelligenceEng
 
     # 5. Mechanistic Confidence (0.0 - 1.0)
     assert 0.0 <= profile.mechanistic_confidence <= 1.0
-    assert profile.mechanistic_confidence >= 0.85, "CETSA and gatekeeper resistance support high mechanistic confidence"
+    assert profile.mechanistic_confidence == 0.0, "Unverified mechanistic and target-engagement claims must not contribute"
 
     # 6. Translational Readiness (0 - 100)
     assert 0.0 <= profile.translational_readiness <= 100.0
-    assert profile.translational_readiness >= 90.0, "High TGI + 4 models + 73.8% clinical ORR yields high readiness"
+    assert profile.translational_readiness == 65.0, "Only the retained model-diversity and NCT-linked clinical observations contribute"
 
 
 # ==============================================================================
@@ -183,8 +183,13 @@ def test_every_score_strictly_derived_from_evidence_and_lineage(
         assert lin_name in profile.lineages
         lineage = profile.lineages[lin_name]
         assert len(lineage.formula) > 0
-        assert len(lineage.inputs) > 0
-        assert len(lineage.raw_observation_ids) > 0, f"Lineage '{lin_name}' must reference raw observation IDs"
+        if lin_name in ("potency_score", "selectivity_score", "mechanistic_confidence"):
+            assert len(lineage.inputs) == 0
+            assert len(lineage.raw_observation_ids) == 0
+            assert lineage.evidence_gaps
+        else:
+            assert len(lineage.inputs) > 0
+            assert len(lineage.raw_observation_ids) > 0, f"Lineage '{lin_name}' must reference raw observation IDs"
 
 
 # ==============================================================================
@@ -291,12 +296,12 @@ def test_selectivity_score_differentiates_selective_vs_non_selective(
     biology_engine: BiologyIntelligenceEngine,
 ) -> None:
     """
-    Compares Zongertinib (59x selective) vs Poziotinib (1.2x selective, narrow window).
+    Compares Zongertinib (unverified selectivity claim excluded) vs Poziotinib (separate benchmark evidence).
     """
     zong_profile = biology_engine.get_benchmark_profile("zongertinib")
     pozi_profile = biology_engine.get_benchmark_profile("poziotinib")
 
-    assert zong_profile.selectivity_score >= 85.0
+    assert zong_profile.selectivity_score == 0.0
     assert pozi_profile.selectivity_score <= 25.0
     assert "off-target kinome hit rate" in pozi_profile.lineages["selectivity_score"].evidence_gaps[0].lower()
 
@@ -312,7 +317,7 @@ def test_translational_readiness_preclinical_vs_clinical(
     zong = biology_engine.get_benchmark_profile("zongertinib")
     ox = biology_engine.get_benchmark_profile("ox-her2-01")
 
-    assert zong.translational_readiness >= 90.0
+    assert zong.translational_readiness == 65.0
     # OX-HER2-01 has in vivo TGI (35 pts) and 2 model classes (18 pts) = 53.0 pts, but 0 human clinical points
     assert ox.translational_readiness <= 60.0
 
@@ -366,7 +371,7 @@ def test_api_biology_profile(client: TestClient) -> None:
     assert resp.status_code == 200
     data = resp.json()
     assert data["asset_id"] == "zongertinib"
-    assert data["potency_score"] >= 85.0
+    assert data["potency_score"] == 0.0
     assert "dimensions" in data
     assert "lineages" in data
     assert len(data["raw_observations"]) > 0

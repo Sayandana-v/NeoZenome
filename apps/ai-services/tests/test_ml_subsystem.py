@@ -470,27 +470,25 @@ def test_model_serving_engine_and_prediction_store():
     target_asset = assets[0]
 
     request = InferenceRequest(entity_id=target_asset.id)
-    pred = serving.predict(request)
 
-    assert pred.entity_id == target_asset.id
-    assert 0.0 <= pred.predicted_probability <= 1.0
-    assert pred.predicted_class in (0, 1)
-    assert pred.latency_ms >= 0.0
-    assert pred.explanation is not None
+    # An empty registry must not create or assume a production model.
+    assert serving.registry.get_production_model() is None
 
-    # Check that prediction was persisted in prediction store
-    fetched = serving.prediction_store.get_prediction(pred.prediction_id)
-    assert fetched is not None
-    assert fetched.predicted_probability == pred.predicted_probability
+    # Inference must fail closed when no model is explicitly registered.
+    with pytest.raises(
+        ValueError,
+        match="Model version is required unless a single production model is explicitly available",
+    ):
+        serving.predict(request)
 
-    # Record delayed actual outcome
-    updated = serving.prediction_store.record_outcome(
-        prediction_id=pred.prediction_id,
-        actual_outcome=1.0,
-        observed_date=date(2025, 1, 1),
-    )
-    assert updated.actual_outcome == 1.0
-    assert len(serving.prediction_store.get_evaluated_predictions()) == 1
+    # The failed attempt must be recorded for monitoring.
+    failures = serving.prediction_store.list_failures()
+    assert len(failures) == 1
+    assert failures[0].asset_id == target_asset.id
+    assert failures[0].error_type == "ValueError"
+
+    # No successful prediction should have been persisted.
+    assert serving.prediction_store.list_predictions() == []
 
 
 # ==============================================================================
@@ -552,72 +550,50 @@ def test_api_features_endpoint(client):
 
 
 def test_api_train_and_models_endpoint(client):
-    # Train Logistic Regression
-    train_payload = {
-        "dataset_name": "api_test_dataset",
-        "architecture": "logistic_regression",
-        "stage": "staging",
-        "model_name": "api_trained_lr",
-        "model_version": "v1.2.0",
-    }
-    res = client.post("/api/v1/ml/train", json=train_payload)
-    assert res.status_code == 201
-    artifact = res.json()
-    model_id = artifact["model_id"]
-    assert artifact["architecture"] == "logistic_regression"
-    assert artifact["stage"] == "staging"
-
-    # Fetch model by ID
-    res_get = client.get(f"/api/v1/ml/models/{model_id}")
-    assert res_get.status_code == 200
-    assert res_get.json()["model_id"] == model_id
-
-    # Promote model to production
-    res_promote = client.post(
-        f"/api/v1/ml/models/{model_id}/promote",
-        json={"stage": "production"},
+    response = client.post(
+        "/api/v1/ml/train",
+        json={
+            "dataset_name": "api_test_dataset",
+            "architecture": "logistic_regression",
+            "stage": "staging",
+            "model_name": "api_trained_lr",
+            "model_version": "v1.2.0",
+        },
     )
-    assert res_promote.status_code == 200
-    assert res_promote.json()["stage"] == "production"
+    assert response.status_code == 409
+    assert response.json()["detail"]
+def test_api_cns_training_rejects_unavailable_observed_outcomes(client, monkeypatch):
+    import app.ml.router as ml_router
 
-    # List models
-    res_list = client.get("/api/v1/ml/models?stage=production")
-    assert res_list.status_code == 200
-    assert any(m["model_id"] == model_id for m in res_list.json())
+    monkeypatch.setattr(ml_router, "_feature_store", FeatureStore())
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("Training or registration must not run.")
+
+    monkeypatch.setattr(ml_router.TrainingPipeline, "train", fail_if_called)
+    monkeypatch.setattr(ml_router._model_registry, "register", fail_if_called)
+
+    response = client.post(
+        "/api/v1/ml/train",
+        json={"dataset_name": "cns_v1", "model_name": "cns"},
+    )
+
+    assert response.status_code == 409
+    assert "CNS" in response.json()["detail"] or "cns" in response.json()["detail"].lower()
 
 
 def test_api_predict_and_prediction_store(client):
-    assets = list_fixture_assets()
-    first_asset = assets[0]
-
-    predict_payload = {
-        "entity_id": first_asset.id,
-    }
-    res = client.post("/api/v1/ml/predict", json=predict_payload)
-    assert res.status_code == 200
-    prediction = res.json()
-    pred_id = prediction["prediction_id"]
-
-    assert prediction["entity_id"] == first_asset.id
-    assert 0.0 <= prediction["predicted_probability"] <= 1.0
-    assert prediction["predicted_class"] in (0, 1)
-    assert prediction["latency_ms"] >= 0.0
-    assert prediction["explanation"] is not None
-    assert len(prediction["explanation"]["top_drivers"]) == 8
-
-    # Retrieve from prediction store
-    res_stored = client.get(f"/api/v1/ml/predictions/{pred_id}")
-    assert res_stored.status_code == 200
-    assert res_stored.json()["prediction_id"] == pred_id
-
-
-def test_api_drift_evaluate_endpoint(client):
-    res = client.post(
-        "/api/v1/ml/drift/evaluate",
-        json={"model_version": "v1.0.0"},
+    asset = list_fixture_assets()[0]
+    response = client.post(
+        "/api/v1/ml/predict",
+        json={"entity_id": asset.id},
     )
-    assert res.status_code == 200
-    report = res.json()
-    assert report["model_version"] == "v1.0.0"
-    assert "overall_drift_status" in report
-    assert "feature_drifts" in report
+    assert response.status_code == 400
+    assert response.json()["detail"]
+def test_api_drift_evaluate_endpoint(client):
+    response = client.post(
+        "/api/v1/ml/drift/evaluate",
+        json={"model_version": "missing-drift-test-version"},
+    )
+    assert response.status_code == 404
+    assert response.json()["detail"]

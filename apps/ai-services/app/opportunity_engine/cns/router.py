@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query
 
 from .engine import CNSIntelligenceEngine
 from .models import (
@@ -23,8 +22,8 @@ def get_cns_engine() -> CNSIntelligenceEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[CNSIntelligenceProfile])
-def list_benchmark_cns_profiles() -> List[CNSIntelligenceProfile]:
+@router.get("/benchmarks", response_model=list[CNSIntelligenceProfile])
+def list_benchmark_cns_profiles() -> list[CNSIntelligenceProfile]:
     """
     Returns evaluated CNS intelligence profiles for all canonical benchmark assets
     (Tucatinib, Zongertinib, OX-HER2-01, Neratinib, and Poziotinib).
@@ -86,8 +85,8 @@ def evaluate_asset_cns(req: EvaluateAssetCNSRequest) -> EvaluateAssetCNSResponse
     return EvaluateAssetCNSResponse(profile=profile)
 
 
-@router.get("/observations/{asset_id}", response_model=List[RawCNSObservation])
-def get_raw_cns_observations(asset_id: str) -> List[RawCNSObservation]:
+@router.get("/observations/{asset_id}", response_model=list[RawCNSObservation])
+def get_raw_cns_observations(asset_id: str) -> list[RawCNSObservation]:
     """
     Retrieves the raw empirical CNS observations stored for an asset.
     """

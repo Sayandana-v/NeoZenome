@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import hashlib
-from typing import Dict, List, Optional, Set, Tuple
 from uuid import UUID
 
 from app.opportunity_engine.domain.schemas import StrategicAction
+
 from .models import (
     DerivedFeature,
     EvidenceExtraction,
@@ -24,7 +24,6 @@ class OrphanedScoreError(ValueError):
     Raised when a derived feature, model score, or recommendation
     lacks provenance lineage linking back to verified evidence observations.
     """
-    pass
 
 
 class EvidenceLineageEngine:
@@ -36,13 +35,13 @@ class EvidenceLineageEngine:
     """
 
     def __init__(self) -> None:
-        self.sources: Dict[UUID, EvidenceSource] = {}
-        self.extractions: Dict[UUID, EvidenceExtraction] = {}
-        self.observations: Dict[UUID, EvidenceObservation] = {}
-        self.derived_features: Dict[UUID, DerivedFeature] = {}
-        self.model_outputs: Dict[UUID, ModelOutput] = {}
-        self.recommendation_lineages: Dict[UUID, RecommendationLineage] = {}
-        self.relationships: List[EvidenceRelationship] = []
+        self.sources: dict[UUID, EvidenceSource] = {}
+        self.extractions: dict[UUID, EvidenceExtraction] = {}
+        self.observations: dict[UUID, EvidenceObservation] = {}
+        self.derived_features: dict[UUID, DerivedFeature] = {}
+        self.model_outputs: dict[UUID, ModelOutput] = {}
+        self.recommendation_lineages: dict[UUID, RecommendationLineage] = {}
+        self.relationships: list[EvidenceRelationship] = []
 
     def register_source(self, source: EvidenceSource) -> EvidenceSource:
         """Registers a verified evidence source."""
@@ -99,7 +98,7 @@ class EvidenceLineageEngine:
         feature_name: str,
         computed_value: float,
         calculation_formula: str,
-        source_observation_ids: List[UUID],
+        source_observation_ids: list[UUID],
         formula_version: str = "v1.0",
         confidence: float = 0.90,
     ) -> DerivedFeature:
@@ -150,7 +149,7 @@ class EvidenceLineageEngine:
         model_name: str,
         output_metric: str,
         output_value: float,
-        derived_feature_ids: List[UUID],
+        derived_feature_ids: list[UUID],
         model_version: str = "v0.1",
         confidence: float = 0.90,
     ) -> ModelOutput:
@@ -200,7 +199,7 @@ class EvidenceLineageEngine:
         recommendation_id: UUID,
         asset_id: UUID,
         action: StrategicAction,
-        model_output_ids: List[UUID],
+        model_output_ids: list[UUID],
     ) -> RecommendationLineage:
         """
         Connects a final strategic recommendation to its underlying model outputs.
@@ -248,7 +247,7 @@ class EvidenceLineageEngine:
 
         return rec_lineage
 
-    def verify_lineage_integrity(self, recommendation_id: UUID) -> Tuple[bool, List[str]]:
+    def verify_lineage_integrity(self, recommendation_id: UUID) -> tuple[bool, list[str]]:
         """
         Validates that a recommendation has a complete, unbroken graph traversal
         all the way back to root evidence sources. Returns (is_valid, missing_or_orphaned_items).
@@ -256,7 +255,7 @@ class EvidenceLineageEngine:
         if recommendation_id not in self.recommendation_lineages:
             return False, ["Recommendation lineage record not found"]
 
-        orphans: List[str] = []
+        orphans: list[str] = []
         rec_lineage = self.recommendation_lineages[recommendation_id]
         
         # Traverse model outputs
@@ -312,20 +311,20 @@ class EvidenceLineageEngine:
             )
         ]
 
-        feature_ids: Set[UUID] = set()
+        feature_ids: set[UUID] = set()
         for out in relevant_outputs:
             feature_ids.update(out.derived_feature_ids)
 
         relevant_features = [self.derived_features[fid] for fid in feature_ids if fid in self.derived_features]
 
-        obs_ids: Set[UUID] = set()
+        obs_ids: set[UUID] = set()
         for feat in relevant_features:
             obs_ids.update(feat.source_observation_ids)
 
         relevant_obs = [self.observations[oid] for oid in obs_ids if oid in self.observations]
 
-        extraction_ids: Set[UUID] = set()
-        source_ids: Set[UUID] = set()
+        extraction_ids: set[UUID] = set()
+        source_ids: set[UUID] = set()
         for obs in relevant_obs:
             if obs.extraction_id:
                 extraction_ids.add(obs.extraction_id)

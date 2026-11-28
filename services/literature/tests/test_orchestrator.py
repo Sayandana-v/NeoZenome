@@ -125,8 +125,8 @@ async def test_scheduler_triggers_scheduled_job_to_completion(monkeypatch):
                 previous_status = job_data["status"]
                 job_data.update(
                     status=args[0],
-                    started_at=args[1],
-                    completed_at=args[2],
+                    started_at=args[1] or job_data["started_at"],
+                    completed_at=args[2] or job_data["completed_at"],
                     schedule=args[3],
                     next_run_at=args[4],
                     documents_total=args[5],

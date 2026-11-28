@@ -1,3 +1,6 @@
+import unittest.mock as mock
+import httpx
+
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -647,7 +650,21 @@ def test_orchestrator_state_transitions_and_dead_letter():
 
 
 def test_end_to_end_ingestion_api():
-    response = client.post("/api/v1/ingestion", json={"source": "pubmed", "query": "trastuzumab HER2"})
+    with patch(
+        "app.connectors.sources.PubMedConnector.fetch",
+        return_value=[
+            {
+                "source": "pubmed",
+                "source_id": "31825569",
+                "title": "Trastuzumab HER2 Study",
+                "abstract": "HER2 targeted therapy clinical outcome.",
+                "authors": ["Murthy RK"],
+                "published_date": "2020-02-13",
+                "url": "https://pubmed.ncbi.nlm.nih.gov/31825569/",
+            }
+        ],
+    ):
+        response = client.post("/api/v1/ingestion", json={"source": "pubmed", "query": "trastuzumab HER2"})
     assert response.status_code == 202
     data = response.json()
     assert "id" in data
@@ -659,3 +676,4 @@ def test_end_to_end_ingestion_api():
     assert job_data["status"] == "completed"
     assert "result" in job_data
     assert "source_status" in job_data["result"]
+

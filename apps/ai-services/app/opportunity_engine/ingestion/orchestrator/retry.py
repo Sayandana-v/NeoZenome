@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import logging
 import random
-from typing import Any, Awaitable, Callable, Optional, Tuple
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from .models import RetryPolicy
 
@@ -12,7 +13,6 @@ logger = logging.getLogger(__name__)
 
 class NonRetryableIngestionError(Exception):
     """Raised for fatal errors that must NOT be retried (e.g., schema poison pills)."""
-    pass
 
 
 class IngestionRetryExecutor:
@@ -71,11 +71,11 @@ class IngestionRetryExecutor:
         cls,
         operation: Callable[..., Awaitable[Any]],
         *args: Any,
-        policy: Optional[RetryPolicy] = None,
-        is_transient_fn: Optional[Callable[[Exception], bool]] = None,
-        on_retry_callback: Optional[Callable[[int, Exception, float], None]] = None,
+        policy: RetryPolicy | None = None,
+        is_transient_fn: Callable[[Exception], bool] | None = None,
+        on_retry_callback: Callable[[int, Exception, float], None] | None = None,
         **kwargs: Any,
-    ) -> Tuple[Any, int]:
+    ) -> tuple[Any, int]:
         """
         Executes an asynchronous operation with retry policy.
         Returns: (result: Any, retry_count: int)
@@ -84,7 +84,7 @@ class IngestionRetryExecutor:
         active_policy = policy or RetryPolicy()
         is_transient = is_transient_fn or cls.is_transient_error
 
-        last_exception: Optional[Exception] = None
+        last_exception: Exception | None = None
         retries_used = 0
 
         for attempt in range(active_policy.max_retries + 1):

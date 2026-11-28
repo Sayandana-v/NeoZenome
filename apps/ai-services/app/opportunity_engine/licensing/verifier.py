@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import logging
 import re
-from typing import Tuple
+from typing import ClassVar
 
 from .models import (
+    MANDATORY_FTO_DISCLAIMER,
     AssetOwnershipProfile,
     LicensingStatus,
-    MANDATORY_FTO_DISCLAIMER,
     ProhibitedFTOAssertionError,
     UnverifiedLicensingAssertionError,
 )
@@ -23,11 +23,11 @@ class LicensingAndIPGuard:
     3. Never claim freedom to operate (FTO).
     """
 
-    FTO_PROHIBITED_PATTERNS = [
-        re.compile(r"\b(?:has\s+.*)?freedom\s+to\s+operate\b", re.I),
-        re.compile(r"\b(?:guaranteed|clear|unencumbered|confirmed|established)\s+fto\b", re.I),
-        re.compile(r"\b(?:no\s+infringement(?:\s+risk)?|clear\s+of\s+(?:third[- ]party\s+)?patents)\b", re.I),
-        re.compile(r"\blegal\s+non[- ]infringement(?:\s+opinion)?\b", re.I),
+    FTO_PROHIBITED_PATTERNS: ClassVar[list[re.Pattern[str]]] = [
+        re.compile(r"\b(?:has\s+.*)?freedom\s+to\s+operate\b", re.IGNORECASE),
+        re.compile(r"\b(?:guaranteed|clear|unencumbered|confirmed|established)\s+fto\b", re.IGNORECASE),
+        re.compile(r"\b(?:no\s+infringement(?:\s+risk)?|clear\s+of\s+(?:third[- ]party\s+)?patents)\b", re.IGNORECASE),
+        re.compile(r"\blegal\s+non[- ]infringement(?:\s+opinion)?\b", re.IGNORECASE),
     ]
 
     @classmethod
@@ -37,7 +37,7 @@ class LicensingAndIPGuard:
         is_verified: bool,
         verification_source: str | None,
         strict: bool = True,
-    ) -> Tuple[LicensingStatus, bool, str]:
+    ) -> tuple[LicensingStatus, bool, str]:
         """
         Guarantees that VERIFIED_AVAILABLE is only accepted when accompanied by
         verified public documentation.

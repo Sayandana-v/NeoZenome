@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import StrEnum
 from typing import Any
 
@@ -91,7 +91,7 @@ class IntelligenceProfileBase(BaseModel):
     asset_name: str
     tenant_id: str | None = None
     prediction_cutoff: date
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
     evidence: list[IntelligenceEvidence] = Field(default_factory=list)
     excluded_undated_evidence: list[IntelligenceEvidence] = Field(default_factory=list)
     knowledge_graph_evidence: list[IntelligenceEvidence] = Field(default_factory=list)

@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
-from typing import Any, Dict, Optional, Set, Tuple
+from typing import Any
 
 
 class IngestionDeduplicator:
@@ -15,17 +14,17 @@ class IngestionDeduplicator:
 
     def __init__(self) -> None:
         # Map: composite_key -> content_hash
-        self._seen_items: Dict[str, str] = {}
+        self._seen_items: dict[str, str] = {}
         # Set of active content hashes
-        self._hash_set: Set[str] = set()
-        self._dedup_counts: Dict[str, int] = {}
+        self._hash_set: set[str] = set()
+        self._dedup_counts: dict[str, int] = {}
 
     @classmethod
     def compute_content_hash(
         cls,
         source: str,
         item_id: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
     ) -> str:
         """Computes a deterministic SHA-256 content hash of the payload and identity."""
         hasher = hashlib.sha256()
@@ -44,9 +43,9 @@ class IngestionDeduplicator:
         self,
         pipeline_id: str,
         item_id: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         source: str = "",
-    ) -> Tuple[bool, str]:
+    ) -> tuple[bool, str]:
         """
         Checks whether an item is a duplicate.
         Returns: (is_duplicate: bool, content_hash: str)
@@ -69,7 +68,7 @@ class IngestionDeduplicator:
         self,
         pipeline_id: str,
         item_id: str,
-        payload: Dict[str, Any],
+        payload: dict[str, Any],
         source: str = "",
     ) -> str:
         """Registers a processed item hash into the deduplication store."""

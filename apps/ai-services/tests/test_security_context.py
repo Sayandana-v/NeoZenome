@@ -81,11 +81,14 @@ def test_production_api_rejects_missing_tenant_claim() -> None:
 def test_production_settings_reject_default_or_missing_security_secrets() -> None:
     with pytest.raises(ValidationError, match="JWT_SECRET"):
         Settings(
+            _env_file=None,
             environment="production",
             kg_canonical_database_url="postgresql://test:test@localhost/test",
         )
+
     with pytest.raises(ValidationError, match="KG_CANONICAL_DATABASE_URL"):
         Settings(
+            _env_file=None,
             environment="production",
             jwt_secret="synthetic-security-test-key-with-32-bytes",
         )

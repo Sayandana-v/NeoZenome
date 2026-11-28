@@ -23,24 +23,18 @@ from __future__ import annotations
 
 from datetime import date
 from enum import StrEnum
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import ClassVar
+from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.opportunity_engine.evidence.models import (
-    ConfidenceLevel,
-    EvidenceQuality,
-    EvidenceConfidence,
-    ProspectiveOrRetrospective,
-    QualityGrade,
-    RiskOfBias,
     SourceType,
 )
 from app.opportunity_engine.evidence.scoring import (
     DirectnessLevel,
     ModelRelevance,
-    ReplicationStatus,
     StudyDesignType,
 )
 
@@ -73,7 +67,7 @@ class EvidenceRankingRecord(BaseModel):
     title: str
     source_citation: str
     source_type: str
-    publication_date: Optional[date] = None
+    publication_date: date | None = None
 
     # Scores
     composite_rank_score: float = Field(ge=0.0, le=100.0)
@@ -82,22 +76,22 @@ class EvidenceRankingRecord(BaseModel):
     is_temporally_valid: bool = True
 
     # 9 Dimension Scores & Weights
-    dimension_scores: Dict[str, RankingDimensionDetail] = Field(default_factory=dict)
+    dimension_scores: dict[str, RankingDimensionDetail] = Field(default_factory=dict)
 
     # Rationale and transparency
     ranking_rationale: str = Field(description="Comprehensive multi-factor ranking rationale")
-    key_strengths: List[str] = Field(default_factory=list)
-    limitations: List[str] = Field(default_factory=list)
+    key_strengths: list[str] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
 
 
 class EvidenceRankingResult(BaseModel):
     """Aggregate result from evidence ranking engine."""
     model_config = ConfigDict(from_attributes=True)
 
-    query_context: Optional[str] = None
+    query_context: str | None = None
     as_of_date: date
     total_candidates: int
-    ranked_evidence: List[EvidenceRankingRecord]
+    ranked_evidence: list[EvidenceRankingRecord]
     ranking_summary: str
 
 
@@ -115,7 +109,7 @@ class EvidenceRankingEngine:
     9. temporal validity (gatekeeper multiplier: 1.0 if valid, 0.2 if expired/leakage)
     """
 
-    DIMENSION_WEIGHTS = {
+    DIMENSION_WEIGHTS: ClassVar[dict[str, float]] = {
         "source_quality": 0.15,
         "directness": 0.15,
         "recency": 0.10,
@@ -137,18 +131,18 @@ class EvidenceRankingEngine:
         is_human: bool,
         model_relevance: ModelRelevance,
         study_design: StudyDesignType,
-        sample_size: Optional[int],
+        sample_size: int | None,
         peer_reviewed: bool,
         confidence_score: float,
-        publication_date: Optional[date] = None,
-        as_of_date: Optional[date] = None,
-        valid_to_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        publication_date: date | None = None,
+        as_of_date: date | None = None,
+        valid_to_date: date | None = None,
+        prediction_cutoff: date | None = None,
     ) -> EvidenceRankingRecord:
         ref_as_of = as_of_date or date.today()
-        dim_details: Dict[str, RankingDimensionDetail] = {}
-        strengths: List[str] = []
-        limitations: List[str] = []
+        dim_details: dict[str, RankingDimensionDetail] = {}
+        strengths: list[str] = []
+        limitations: list[str] = []
 
         # Normalize inputs if string was passed
 
@@ -430,17 +424,17 @@ class EvidenceRankingEngine:
     @classmethod
     def rank_evidence_list(
         cls,
-        evidence_items: List[Dict[str, Any]],
-        as_of_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
-        query_context: Optional[str] = None,
+        evidence_items: list[dict[str, Any]],
+        as_of_date: date | None = None,
+        prediction_cutoff: date | None = None,
+        query_context: str | None = None,
     ) -> EvidenceRankingResult:
         """
         Ranks a collection of evidence candidates descending by composite score.
         Assigns 1-based ranking and generates summary.
         """
         ref_date = as_of_date or date.today()
-        scored_records: List[EvidenceRankingRecord] = []
+        scored_records: list[EvidenceRankingRecord] = []
 
         for item in evidence_items:
             rec = cls.score_single_evidence(

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List
+from datetime import UTC, date, datetime
+from typing import Any
 from uuid import uuid4
 
 from app.opportunity_engine.intelligence_47_49 import (
@@ -92,7 +92,7 @@ class CombinationIntelligenceEngine:
 
         return self._build_dynamic_fallback_profile(clean_id)
 
-    def list_benchmark_combination_profiles(self) -> List[CombinationIntelligenceProfile]:
+    def list_benchmark_combination_profiles(self) -> list[CombinationIntelligenceProfile]:
         """
         Returns all canonical benchmark combination intelligence profiles.
         """
@@ -100,12 +100,12 @@ class CombinationIntelligenceEngine:
 
     def find_combinations_for_resistance_mechanism(
         self, mechanism_name: str
-    ) -> List[RecommendedCombinationStrategy]:
+    ) -> list[RecommendedCombinationStrategy]:
         """
         Finds all combination strategies that address a specific resistance mechanism.
         """
         clean_name = mechanism_name.lower().strip()
-        results: List[RecommendedCombinationStrategy] = []
+        results: list[RecommendedCombinationStrategy] = []
         for profile in self._profiles.values():
             for combo in profile.recommended_combinations:
                 if clean_name in combo.resistance_mechanism_addressed.lower():
@@ -114,11 +114,11 @@ class CombinationIntelligenceEngine:
 
     def evaluate_combinations(
         self, query: EvaluateCombinationQuery
-    ) -> List[RecommendedCombinationStrategy]:
+    ) -> list[RecommendedCombinationStrategy]:
         """
         Evaluates and filters combinations based on query criteria (confidence, risk, AI-generated).
         """
-        candidates: List[RecommendedCombinationStrategy] = []
+        candidates: list[RecommendedCombinationStrategy] = []
 
         if query.asset_id:
             profile = self.get_asset_combination_profile(query.asset_id)
@@ -134,7 +134,7 @@ class CombinationIntelligenceEngine:
             DevelopmentRiskTier.CRITICAL: 4,
         }
 
-        filtered: List[RecommendedCombinationStrategy] = []
+        filtered: list[RecommendedCombinationStrategy] = []
         for c in candidates:
             # Filter by resistance mechanism substring if specified
             if query.resistance_mechanism and query.resistance_mechanism.lower() not in c.resistance_mechanism_addressed.lower():
@@ -172,8 +172,8 @@ class CombinationIntelligenceEngine:
     # ==============================================================================
 
     def _compute_epistemic_audit(
-        self, combinations: List[RecommendedCombinationStrategy]
-    ) -> Dict[str, Any]:
+        self, combinations: list[RecommendedCombinationStrategy]
+    ) -> dict[str, Any]:
         clinically_validated = sum(1 for c in combinations if c.validation_status == CombinationValidationStatus.CLINICALLY_VALIDATED)
         preclinical_supported = sum(1 for c in combinations if c.validation_status == CombinationValidationStatus.PRECLINICAL_SUPPORTED)
         mechanistically_plausible = sum(1 for c in combinations if c.validation_status == CombinationValidationStatus.MECHANISTICALLY_PLAUSIBLE)
@@ -277,7 +277,7 @@ class CombinationIntelligenceEngine:
     # Canonical Benchmark Data
     # ==============================================================================
 
-    def _build_canonical_combination_profiles(self) -> Dict[str, CombinationIntelligenceProfile]:
+    def _build_canonical_combination_profiles(self) -> dict[str, CombinationIntelligenceProfile]:
         # 1. ZONGERTINIB COMBINATIONS
         zong_c1 = RecommendedCombinationStrategy(
             id=str(uuid4()),
@@ -317,7 +317,7 @@ class CombinationIntelligenceEngine:
                 ),
                 citations=[
                     {"source": "Clin Cancer Res 2020", "pmid": "32457111", "citation": "Smyth et al. Fulvestrant plus HER2 TKI in ER+/HER2-mutant mBC."},
-                    {"source": "Nature Cancer 2024", "pmid": "38718468", "citation": "Wilding et al. Zongertinib mutant selectivity enabling tolerable endocrine combinations."},
+                    {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306", "citation": "Wilding et al. Zongertinib mutant selectivity enabling tolerable endocrine combinations."},
                 ],
             ),
             toxicity_overlap=ToxicityOverlapEvaluation(
@@ -363,7 +363,7 @@ class CombinationIntelligenceEngine:
             ],
             rationale="Mutant-selective HER2 TKI avoids wild-type EGFR GI toxicity, allowing full-dose combination with fulvestrant to prevent ER bypass.",
             evidence_citations=[
-                {"source": "Nature Cancer 2024", "pmid": "38718468"},
+                {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306"},
                 {"source": "Clin Cancer Res 2020", "pmid": "32457111"},
             ],
             confidence=0.96,
@@ -434,7 +434,7 @@ class CombinationIntelligenceEngine:
             rationale="Addresses high-frequency PIK3CA/PTEN co-mutations that desensitize tumors to upstream HER2 blockade.",
             evidence_citations=[
                 {"source": "NEJM 2023", "pmid": "37256907"},
-                {"source": "Nature Cancer 2024", "pmid": "38718468"},
+                {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306"},
             ],
             confidence=0.88,
             development_risk_score=38.0,
@@ -504,7 +504,7 @@ class CombinationIntelligenceEngine:
             rationale="Collateral RTK blockade eliminates high-impact MET bypass in pretreated lung adenocarcinoma.",
             evidence_citations=[
                 {"source": "Lancet Oncol 2020", "pmid": "32470417"},
-                {"source": "Nature Cancer 2024", "pmid": "38718468"},
+                {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306"},
             ],
             confidence=0.84,
             development_risk_score=36.0,
@@ -895,7 +895,7 @@ class CombinationIntelligenceEngine:
             competitive_combinations=[],
             rationale="Substitutes toxic non-selective inhibitor with mutant-selective agent to eliminate intermittent dose rebound escape.",
             evidence_citations=[
-                {"source": "Nature Cancer 2024", "pmid": "38718468"},
+                {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306"},
                 {"source": "JCO 2022", "pmid": "35235434"},
             ],
             confidence=0.96,
@@ -978,7 +978,7 @@ class CombinationIntelligenceEngine:
         def _make_profile(
             asset_id: str,
             asset_name: str,
-            combos: List[RecommendedCombinationStrategy],
+            combos: list[RecommendedCombinationStrategy],
         ) -> CombinationIntelligenceProfile:
             # Sort combinations: clinically validated first, then preclinical, then plausible, then AI
             status_order = {
@@ -1000,7 +1000,7 @@ class CombinationIntelligenceEngine:
                 recommended_combinations=sorted_combos,
                 epistemic_audit=audit,
                 disclaimer=COMBINATION_INTELLIGENCE_DISCLAIMER,
-                evaluated_at=datetime.now(timezone.utc),
+                evaluated_at=datetime.now(UTC),
             )
 
         return {

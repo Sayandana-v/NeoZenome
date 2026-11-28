@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -67,7 +67,7 @@ class PotentialIntervention(BaseModel):
     mechanistic_rationale: str
     development_status: str = Field(description="e.g. FDA Approved SOC, Phase 2 trial, Preclinical proof of concept")
     feasibility_score: float = Field(ge=0.0, le=1.0, description="Clinical feasibility and safety score")
-    citations: List[str] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
 
 
 class EscapeMechanism(BaseModel):
@@ -84,11 +84,11 @@ class EscapeMechanism(BaseModel):
     classification: ResistanceClassification
     is_known_mechanism: bool = Field(default=True, description="Known vs predicted mechanism")
     is_experimentally_proven: bool = Field(default=False, description="True ONLY for Clinically observed, Observed, or Preclinical")
-    frequency_pct: Optional[float] = Field(default=None, description="Observed or estimated frequency percentage in resistant cohort")
+    frequency_pct: float | None = Field(default=None, description="Observed or estimated frequency percentage in resistant cohort")
     impact_severity: ImpactSeverity
     molecular_description: str
     potential_intervention: PotentialIntervention
-    evidence_citations: List[Dict[str, Any]] = Field(default_factory=list)
+    evidence_citations: list[dict[str, Any]] = Field(default_factory=list)
     confidence: float = Field(ge=0.0, le=1.0, description="Evidence certainty score")
     epistemic_status_note: str
 
@@ -131,17 +131,17 @@ class ResistanceRiskProfile(BaseModel):
     overall_risk_score: float = Field(ge=0.0, le=100.0, description="Composite resistance susceptibility score")
     risk_tier: ResistanceRiskTier
     primary_vulnerability: str
-    top_escape_mechanisms: List[EscapeMechanism]
-    mechanisms_by_category: Dict[str, List[EscapeMechanism]] = Field(default_factory=dict)
+    top_escape_mechanisms: list[EscapeMechanism]
+    mechanisms_by_category: dict[str, list[EscapeMechanism]] = Field(default_factory=dict)
     evidence_summary: str
     overall_confidence: float = Field(ge=0.0, le=1.0)
-    recommended_interventions: List[PotentialIntervention] = Field(default_factory=list)
-    epistemic_audit: Dict[str, Any] = Field(
+    recommended_interventions: list[PotentialIntervention] = Field(default_factory=list)
+    epistemic_audit: dict[str, Any] = Field(
         default_factory=dict,
         description="Epistemic validation audit separating experimentally proven vs predicted mechanisms",
     )
     disclaimer: str = Field(default=RESISTANCE_INTELLIGENCE_DISCLAIMER)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -159,5 +159,5 @@ class ResistanceInterventionComparison(BaseModel):
     escape_mechanism_id: str
     escape_mechanism_name: str
     category: ResistanceCategory
-    interventions: List[PotentialIntervention]
+    interventions: list[PotentialIntervention]
     preferred_intervention: PotentialIntervention

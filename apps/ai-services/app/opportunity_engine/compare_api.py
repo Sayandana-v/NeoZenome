@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import date
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -13,7 +13,6 @@ from pydantic import (
 )
 
 from app.opportunity_engine.core_api import (
-    _current_date,
     _evaluate_components,
     _require_asset,
     _trusted_tenant_id,
@@ -770,8 +769,8 @@ def compare_assets(
     request: CompareRequest,
     tenant_id: str | None = Depends(_trusted_tenant_id),
 ) -> CompareResponse:
-    cutoff = request.cutoff or _current_date()
-    if cutoff > datetime.now(timezone.utc).date():
+    cutoff = request.cutoff or date.today()
+    if cutoff > date.today():
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="The evaluation cutoff cannot be in the future.",

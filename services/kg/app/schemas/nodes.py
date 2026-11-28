@@ -1,6 +1,7 @@
-from uuid import UUID
-from typing import Any, Optional, Dict
 from datetime import datetime
+from typing import Any
+from uuid import UUID
+
 from pydantic import BaseModel, Field, field_validator
 
 VALID_LABELS = {
@@ -11,38 +12,38 @@ VALID_LABELS = {
 
 class NodeCreate(BaseModel):
     label: str
-    id: Optional[UUID] = None
+    id: UUID | None = None
     name: str
-    description: Optional[str] = None
-    source: Optional[str] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
-    created_at: Optional[datetime] = None
-    updated_at: Optional[datetime] = None
+    description: str | None = None
+    source: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
 
     @field_validator("label")
     @classmethod
     def validate_label(cls, v: str) -> str:
         if v not in VALID_LABELS:
-            raise ValueError(f"Invalid node label: '{v}'. Must be one of: {sorted(list(VALID_LABELS))}")
+            raise ValueError(f"Invalid node label: '{v}'. Must be one of: {sorted(VALID_LABELS)}")
         return v
 
 class NodeUpdate(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    source: Optional[str] = None
-    metadata: Optional[Dict[str, Any]] = None
-    updated_at: Optional[datetime] = None
+    name: str | None = None
+    description: str | None = None
+    source: str | None = None
+    metadata: dict[str, Any] | None = None
+    updated_at: datetime | None = None
 
 class NodeResponse(BaseModel):
     id: UUID
     label: str
     name: str
-    description: Optional[str] = None
-    source: Optional[str] = None
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    description: str | None = None
+    source: str | None = None
+    metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
-    version: Optional[int] = None
+    version: int | None = None
 
 class NodeListResponse(BaseModel):
     nodes: list[NodeResponse]

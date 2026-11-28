@@ -55,23 +55,50 @@ const originalDbPoolConnect = dbPool.connect.bind(dbPool) as () => Promise<pg.Po
   params?: unknown[]
 ): Promise<QueryResult<T>> {
   const organizationId = getCurrentTenantOrganizationId();
-
   const client = await originalDbPoolConnect();
+
+  let result: QueryResult<T> | undefined;
+  let operationFailed = false;
+  let operationError: unknown;
+
   try {
     await client.query("SELECT set_config('audit.log_hmac_secret', $1, false)", [config.auditLogHmacSecret]);
     await client.query("SELECT set_config('app.organization_id', $1, false)", [organizationId ?? ""]);
-
-    return client.query<T>(text as string, params);
-  } finally {
-    try {
-      await client.query("SELECT set_config('app.organization_id', '', false)");
-      await client.query("RESET audit.log_hmac_secret");
-    } catch {
-      client.release(true);
-      throw new Error("Failed to reset database security context before releasing a connection");
-    }
-    client.release();
+    result = await client.query<T>(text as string, params);
+  } catch (error) {
+    operationFailed = true;
+    operationError = error;
   }
+
+  let resetFailed = false;
+  let resetError: unknown;
+
+  try {
+    await client.query("SELECT set_config('app.organization_id', '', false)");
+    await client.query("RESET audit.log_hmac_secret");
+  } catch (error) {
+    resetFailed = true;
+    resetError = error;
+  }
+
+  client.release(resetFailed);
+
+  if (resetFailed) {
+    const error = new Error(
+      "Failed to reset database security context before releasing a connection",
+      { cause: resetError }
+    );
+    if (operationFailed) {
+      Object.assign(error, { operationError });
+    }
+    throw error;
+  }
+
+  if (operationFailed) {
+    throw operationError;
+  }
+
+  return result!;
 };
 
 export const auth = betterAuth({
@@ -82,6 +109,36 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  user: {
+  fields: {
+    emailVerified: "email_verified",
+    createdAt: "created_at",
+    updatedAt: "updated_at",
+     },
+  },
+     account: {
+    fields: {
+      accountId: "account_id",
+      providerId: "provider_id",
+      userId: "user_id",
+      accessToken: "access_token",
+      refreshToken: "refresh_token",
+      idToken: "id_token",
+      accessTokenExpiresAt: "expires_at",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
+  },
+    session: {
+    fields: {
+      userId: "user_id",
+      expiresAt: "expires_at",
+      ipAddress: "ip_address",
+      userAgent: "user_agent",
+      createdAt: "created_at",
+      updatedAt: "updated_at",
+    },
+  }, 
 
   // BetterAuth v1.6.23: generateId moved into advanced.database.generateId
   // Using "uuid" shorthand: instructs BetterAuth to generate UUIDs per-row

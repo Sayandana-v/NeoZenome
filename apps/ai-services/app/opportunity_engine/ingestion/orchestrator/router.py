@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
@@ -29,7 +29,7 @@ def get_orchestrator() -> AsyncIngestionOrchestrator:
 
 class TriggerRunRequest(BaseModel):
     incremental: bool = True
-    items: Optional[List[IngestionItem]] = None
+    items: list[IngestionItem] | None = None
 
 
 class ResolveDeadLetterRequest(BaseModel):
@@ -40,8 +40,8 @@ class ResolveDeadLetterRequest(BaseModel):
 # Pipeline Endpoints
 # ==============================================================================
 
-@router.get("/pipelines", response_model=List[IngestionPipeline])
-def list_pipelines() -> List[IngestionPipeline]:
+@router.get("/pipelines", response_model=list[IngestionPipeline])
+def list_pipelines() -> list[IngestionPipeline]:
     """Lists all configured ingestion pipelines."""
     return get_orchestrator().list_pipelines()
 
@@ -67,7 +67,7 @@ def register_pipeline(pipeline: IngestionPipeline) -> IngestionPipeline:
 @router.post("/pipelines/{pipeline_id}/trigger", response_model=IngestionRunRecord)
 async def trigger_pipeline(
     pipeline_id: str,
-    req: Optional[TriggerRunRequest] = None,
+    req: TriggerRunRequest | None = None,
 ) -> IngestionRunRecord:
     """
     Manually triggers an ingestion run.
@@ -105,11 +105,11 @@ def update_schedule(
 # Ingestion Run Audit Endpoints
 # ==============================================================================
 
-@router.get("/runs", response_model=List[IngestionRunRecord])
+@router.get("/runs", response_model=list[IngestionRunRecord])
 def list_runs(
-    pipeline_id: Optional[str] = Query(None, description="Optional filter by pipeline ID"),
+    pipeline_id: str | None = Query(None, description="Optional filter by pipeline ID"),
     limit: int = Query(50, ge=1, le=200),
-) -> List[IngestionRunRecord]:
+) -> list[IngestionRunRecord]:
     """Lists recent execution runs and telemetry."""
     return get_orchestrator().list_runs(pipeline_id=pipeline_id, limit=limit)
 
@@ -130,13 +130,13 @@ def get_run(run_id: UUID) -> IngestionRunRecord:
 # Dead-Letter Queue (DLQ) Endpoints
 # ==============================================================================
 
-@router.get("/dlq", response_model=List[DeadLetterRecord])
+@router.get("/dlq", response_model=list[DeadLetterRecord])
 def list_dead_letters(
-    pipeline_id: Optional[str] = Query(None, description="Filter by pipeline"),
-    status_filter: Optional[DeadLetterStatus] = Query(None, alias="status"),
-    category: Optional[str] = Query(None, description="Filter by failure category"),
+    pipeline_id: str | None = Query(None, description="Filter by pipeline"),
+    status_filter: DeadLetterStatus | None = Query(None, alias="status"),
+    category: str | None = Query(None, description="Filter by failure category"),
     limit: int = Query(100, ge=1, le=500),
-) -> List[DeadLetterRecord]:
+) -> list[DeadLetterRecord]:
     """Queries dead-letter records."""
     return get_orchestrator().dlq.list_records(
         pipeline_id=pipeline_id,
@@ -191,12 +191,12 @@ def resolve_dead_letter(
 # ==============================================================================
 
 @router.get("/observability/metrics")
-def get_metrics() -> Dict[str, Any]:
+def get_metrics() -> dict[str, Any]:
     """Returns observability metrics: item counts, error summaries, throughput."""
     return get_orchestrator().get_observability_metrics()
 
 
 @router.get("/observability/health")
-def get_health() -> Dict[str, Any]:
+def get_health() -> dict[str, Any]:
     """Returns health status across all active ingestion pipelines."""
     return get_orchestrator().get_health_status()

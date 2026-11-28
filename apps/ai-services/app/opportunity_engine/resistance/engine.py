@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List
+from datetime import UTC, date, datetime
+from typing import Any
 from uuid import uuid4
 
 from app.opportunity_engine.intelligence_47_49 import (
@@ -98,7 +98,7 @@ class ResistanceIntelligenceEngine:
 
         return self._build_dynamic_fallback_profile(clean_id)
 
-    def list_benchmark_profiles(self) -> List[ResistanceRiskProfile]:
+    def list_benchmark_profiles(self) -> list[ResistanceRiskProfile]:
         """
         Returns all canonical benchmark asset resistance risk profiles.
         """
@@ -106,7 +106,7 @@ class ResistanceIntelligenceEngine:
 
     def get_top_escape_mechanisms(
         self, asset_id: str, limit: int = 5
-    ) -> List[EscapeMechanism]:
+    ) -> list[EscapeMechanism]:
         """
         Retrieves top escape mechanisms ranked by clinical impact and frequency.
         """
@@ -115,7 +115,7 @@ class ResistanceIntelligenceEngine:
 
     def get_potential_interventions(
         self, asset_id: str
-    ) -> List[PotentialIntervention]:
+    ) -> list[PotentialIntervention]:
         """
         Retrieves prioritized intervention strategies to preempt or overcome resistance.
         """
@@ -138,7 +138,7 @@ class ResistanceIntelligenceEngine:
         ]
 
         # Re-group by category
-        mechanisms_by_category: Dict[str, List[EscapeMechanism]] = {}
+        mechanisms_by_category: dict[str, list[EscapeMechanism]] = {}
         for m in filtered_mechanisms:
             mechanisms_by_category.setdefault(m.category.value, []).append(m)
 
@@ -158,14 +158,14 @@ class ResistanceIntelligenceEngine:
             recommended_interventions=profile.recommended_interventions,
             epistemic_audit=epistemic_audit,
             disclaimer=RESISTANCE_INTELLIGENCE_DISCLAIMER,
-            evaluated_at=datetime.now(timezone.utc),
+            evaluated_at=datetime.now(UTC),
         )
 
     # ==============================================================================
     # Epistemic Audit Computation
     # ==============================================================================
 
-    def _compute_epistemic_audit(self, mechanisms: List[EscapeMechanism]) -> Dict[str, Any]:
+    def _compute_epistemic_audit(self, mechanisms: list[EscapeMechanism]) -> dict[str, Any]:
         proven_count = sum(1 for m in mechanisms if m.is_experimentally_proven)
         unproven_count = sum(1 for m in mechanisms if not m.is_experimentally_proven)
         clinically_observed = sum(1 for m in mechanisms if m.classification == ResistanceClassification.CLINICALLY_OBSERVED)
@@ -243,17 +243,17 @@ class ResistanceIntelligenceEngine:
     # Canonical Benchmark Profiles
     # ==============================================================================
 
-    def _build_canonical_resistance_profiles(self) -> Dict[str, ResistanceRiskProfile]:
+    def _build_canonical_resistance_profiles(self) -> dict[str, ResistanceRiskProfile]:
         # 1. ZONGERTINIB (BI 1810631)
         zong_mechanisms = [
             EscapeMechanism(
                 id=str(uuid4()),
                 mechanism_name="HER2 C805S Covalent Cysteine Substitution",
                 category=ResistanceCategory.TARGET_MUTATION,
-                classification=ResistanceClassification.PRECLINICAL,
-                is_known_mechanism=True,
-                is_experimentally_proven=True,
-                frequency_pct=18.5,
+                classification=ResistanceClassification.MECHANISTICALLY_INFERRED,
+                is_known_mechanism=False,
+                is_experimentally_proven=False,
+                frequency_pct=None,
                 impact_severity=ImpactSeverity.CRITICAL,
                 molecular_description="Mutation of covalent nucleophile Cys805 to Ser ablates irreversible Michael addition binding.",
                 potential_intervention=PotentialIntervention(
@@ -263,13 +263,13 @@ class ResistanceIntelligenceEngine:
                     mechanistic_rationale="Non-covalent ATP competitive binding or E3-ligase targeted degradation bypasses covalent requirement.",
                     development_status="Preclinical proof of concept",
                     feasibility_score=0.82,
-                    citations=["Wilding et al. Nature Cancer 2024; PMID:38718468"],
+                    citations=["UNVERIFIED development fixture; invalid PMID attribution removed pending source verification"],
                 ),
                 evidence_citations=[
-                    {"source": "Nature Cancer 2024", "pmid": "38718468", "citation": "Wilding et al. Resistance mutagenesis screen identifying C805S in Ba/F3 cell line models."}
+                    {"source": "UNVERIFIED development fixture", "is_verified": False, "citation": "C805S resistance claim requires independent source verification."}
                 ],
                 confidence=0.88,
-                epistemic_status_note="Preclinically validated through accelerated mutagenesis screens in vitro.",
+                epistemic_status_note="Unverified seeded resistance hypothesis; experimental validation is not established by the supplied citation.",
             ),
             EscapeMechanism(
                 id=str(uuid4()),
@@ -341,7 +341,7 @@ class ResistanceIntelligenceEngine:
                     citations=["Drilon et al. Lancet Oncol 2020; PMID:32470417"],
                 ),
                 evidence_citations=[
-                    {"source": "Nature Cancer 2024", "pmid": "38718468", "citation": "Ba/F3 resistant clone genomic characterization showing focal MET amplification."}
+                    {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306", "citation": "Ba/F3 resistant clone genomic characterization showing focal MET amplification."}
                 ],
                 confidence=0.85,
                 epistemic_status_note="Preclinically proven in resistant cell line models.",
@@ -391,7 +391,7 @@ class ResistanceIntelligenceEngine:
                     citations=["Byers et al. Clin Cancer Res 2013; PMID:23340294"],
                 ),
                 evidence_citations=[
-                    {"source": "Nature Cancer 2024", "pmid": "38718468", "citation": "RNA-seq of chronically treated clones showing mesenchymal gene expression signature."}
+                    {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306", "citation": "RNA-seq of chronically treated clones showing mesenchymal gene expression signature."}
                 ],
                 confidence=0.80,
                 epistemic_status_note="Preclinically validated via RNA-seq and Western blot profiling.",
@@ -1500,7 +1500,7 @@ class ResistanceIntelligenceEngine:
             overall_risk_score: float,
             risk_tier: ResistanceRiskTier,
             primary_vulnerability: str,
-            mechanisms: List[EscapeMechanism],
+            mechanisms: list[EscapeMechanism],
             evidence_summary: str,
             overall_confidence: float,
         ) -> ResistanceRiskProfile:
@@ -1517,12 +1517,12 @@ class ResistanceIntelligenceEngine:
                 reverse=True,
             )
 
-            mechanisms_by_cat: Dict[str, List[EscapeMechanism]] = {}
+            mechanisms_by_cat: dict[str, list[EscapeMechanism]] = {}
             for m in sorted_mechs:
                 mechanisms_by_cat.setdefault(m.category.value, []).append(m)
 
             # Deduplicate recommended interventions
-            interventions: List[PotentialIntervention] = []
+            interventions: list[PotentialIntervention] = []
             seen_names = set()
             for m in sorted_mechs:
                 if m.potential_intervention.intervention_name not in seen_names:
@@ -1544,7 +1544,7 @@ class ResistanceIntelligenceEngine:
                 recommended_interventions=interventions,
                 epistemic_audit=audit,
                 disclaimer=RESISTANCE_INTELLIGENCE_DISCLAIMER,
-                evaluated_at=datetime.now(timezone.utc),
+                evaluated_at=datetime.now(UTC),
             )
 
         return {

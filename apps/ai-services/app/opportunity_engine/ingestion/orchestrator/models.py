@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ==============================================================================
 # 1. Pipeline & Ingestion Enums
@@ -59,10 +58,10 @@ class PipelineSchedule(BaseModel):
     """Defines execution schedule for continuous / periodic ingestion."""
     model_config = ConfigDict(from_attributes=True)
 
-    cron_expression: Optional[str] = None
-    interval_seconds: Optional[int] = None
+    cron_expression: str | None = None
+    interval_seconds: int | None = None
     is_enabled: bool = True
-    next_run_at: Optional[datetime] = None
+    next_run_at: datetime | None = None
 
 
 class Watermark(BaseModel):
@@ -73,10 +72,10 @@ class Watermark(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     pipeline_id: str
-    last_processed_timestamp: Optional[datetime] = None
-    last_processed_id: Optional[str] = None
-    high_watermark_value: Optional[str] = None
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    last_processed_timestamp: datetime | None = None
+    last_processed_id: str | None = None
+    high_watermark_value: str | None = None
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class IngestionItem(BaseModel):
@@ -85,9 +84,9 @@ class IngestionItem(BaseModel):
 
     item_id: str
     source: str
-    payload: Dict[str, Any]
-    timestamp: Optional[datetime] = None
-    version_or_hash: Optional[str] = None
+    payload: dict[str, Any]
+    timestamp: datetime | None = None
+    version_or_hash: str | None = None
 
 
 # ==============================================================================
@@ -106,7 +105,7 @@ class IngestionTelemetry(BaseModel):
     items_deduplicated: int = 0
     items_dead_lettered: int = 0
     duration_seconds: float = 0.0
-    error_summary: Dict[str, int] = Field(default_factory=dict)
+    error_summary: dict[str, int] = Field(default_factory=dict)
 
 
 class DeadLetterRecord(BaseModel):
@@ -120,15 +119,15 @@ class DeadLetterRecord(BaseModel):
     pipeline_id: str
     item_id: str
     source: str
-    payload: Dict[str, Any]
+    payload: dict[str, Any]
     failure_reason: str
     failure_category: str
-    stack_trace: Optional[str] = None
+    stack_trace: str | None = None
     retry_attempts: int = 0
     status: DeadLetterStatus = DeadLetterStatus.PENDING
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    resolved_at: Optional[datetime] = None
-    resolution_note: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    resolved_at: datetime | None = None
+    resolution_note: str | None = None
 
 
 class IngestionRunRecord(BaseModel):
@@ -139,13 +138,13 @@ class IngestionRunRecord(BaseModel):
     pipeline_id: str
     triggered_by: str = "MANUAL"
     status: IngestionRunStatus = IngestionRunStatus.QUEUED
-    started_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    completed_at: Optional[datetime] = None
-    watermark_start: Optional[datetime] = None
-    watermark_end: Optional[datetime] = None
+    started_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    completed_at: datetime | None = None
+    watermark_start: datetime | None = None
+    watermark_end: datetime | None = None
     telemetry: IngestionTelemetry = Field(default_factory=IngestionTelemetry)
-    error_message: Optional[str] = None
-    quality_reports: List[Dict[str, Any]] = Field(default_factory=list)
+    error_message: str | None = None
+    quality_reports: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class IngestionPipeline(BaseModel):
@@ -161,5 +160,5 @@ class IngestionPipeline(BaseModel):
     status: PipelineStatus = PipelineStatus.IDLE
     concurrency_limit: int = 5
     quality_gate_strict: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))

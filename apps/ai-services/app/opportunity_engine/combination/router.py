@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
 from fastapi import APIRouter, Query
 
@@ -53,8 +52,8 @@ def get_asset_combination_intelligence(
     )
 
 
-@router.get("/benchmarks", response_model=List[CombinationIntelligenceProfile])
-def list_benchmark_combination_profiles() -> List[CombinationIntelligenceProfile]:
+@router.get("/benchmarks", response_model=list[CombinationIntelligenceProfile])
+def list_benchmark_combination_profiles() -> list[CombinationIntelligenceProfile]:
     """
     Returns combination intelligence profiles across canonical benchmark assets
     (Zongertinib, Tucatinib, Neratinib, Poziotinib, and OX-HER2-01).
@@ -80,10 +79,10 @@ def get_asset_combination_profile(asset_id: str) -> CombinationIntelligenceProfi
     return engine.get_asset_combination_profile(asset_id)
 
 
-@router.get("/mechanism", response_model=List[RecommendedCombinationStrategy])
+@router.get("/mechanism", response_model=list[RecommendedCombinationStrategy])
 def find_combinations_for_mechanism(
     name: str = Query(..., description="Resistance mechanism name to search, e.g. 'Estrogen Receptor', 'T798M', 'PIK3CA'"),
-) -> List[RecommendedCombinationStrategy]:
+) -> list[RecommendedCombinationStrategy]:
     """
     Finds prioritized combination strategies that address a specific resistance mechanism.
     """
@@ -91,8 +90,8 @@ def find_combinations_for_mechanism(
     return engine.find_combinations_for_resistance_mechanism(name)
 
 
-@router.post("/evaluate", response_model=List[RecommendedCombinationStrategy])
-def evaluate_combinations(query: EvaluateCombinationQuery) -> List[RecommendedCombinationStrategy]:
+@router.post("/evaluate", response_model=list[RecommendedCombinationStrategy])
+def evaluate_combinations(query: EvaluateCombinationQuery) -> list[RecommendedCombinationStrategy]:
     """
     Evaluates and filters combinations based on criteria such as minimum confidence,
     maximum development risk tier, or inclusion of AI-generated hypotheses.

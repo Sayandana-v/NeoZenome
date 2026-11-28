@@ -7,7 +7,6 @@ model metadata, and champion/challenger promotions.
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
 from uuid import UUID
 
 from .models import ModelArtifact, ModelStage
@@ -17,7 +16,7 @@ class ModelRegistry:
     """In-memory catalog for model lineage, lifecycle, and artifact traceability."""
 
     def __init__(self) -> None:
-        self._models: Dict[str, ModelArtifact] = {}
+        self._models: dict[str, ModelArtifact] = {}
 
     def register(self, model: ModelArtifact) -> ModelArtifact:
         """Registers a trained model artifact and preserves version immutability."""
@@ -31,22 +30,22 @@ class ModelRegistry:
         self._models[key] = model
         return model
 
-    def get_model(self, model_id: UUID | str) -> Optional[ModelArtifact]:
+    def get_model(self, model_id: UUID | str) -> ModelArtifact | None:
         return self._models.get(str(model_id))
 
-    def get_model_by_version(self, name: str, version: str) -> Optional[ModelArtifact]:
+    def get_model_by_version(self, name: str, version: str) -> ModelArtifact | None:
         for m in self._models.values():
             if m.name == name and m.version == version:
                 return m
         return None
 
-    def list_models(self, stage: Optional[ModelStage] = None) -> List[ModelArtifact]:
+    def list_models(self, stage: ModelStage | None = None) -> list[ModelArtifact]:
         models = list(self._models.values())
         if stage is not None:
             models = [m for m in models if m.stage == stage]
         return sorted(models, key=lambda m: m.registered_at, reverse=True)
 
-    def get_production_model(self, name_contains: Optional[str] = None) -> Optional[ModelArtifact]:
+    def get_production_model(self, name_contains: str | None = None) -> ModelArtifact | None:
         candidates = [m for m in self._models.values() if m.stage == ModelStage.PRODUCTION and m.is_active]
         if name_contains:
             candidates = [m for m in candidates if name_contains in m.name]

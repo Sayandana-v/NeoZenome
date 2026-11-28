@@ -17,17 +17,17 @@ from .models import (
 from .router import router as patient_match_router
 
 __all__ = [
-    "PatientMatchEngine",
+    "POPULATION_INTELLIGENCE_DISCLAIMER",
     "AssetPatientMatchProfile",
     "BiomarkerStrategy",
     "CandidateAssetMatchRank",
     "PatientCohortQuery",
+    "PatientMatchEngine",
     "PatientMatchItem",
     "PatientMatchResult",
     "PatientMatchScenarioResponse",
     "PatientProfileQuery",
     "PopulationRecommendation",
     "PopulationTier",
-    "POPULATION_INTELLIGENCE_DISCLAIMER",
     "patient_match_router",
 ]

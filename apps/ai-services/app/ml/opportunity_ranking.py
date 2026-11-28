@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -49,7 +49,7 @@ class OpportunityRankingResult(BaseModel):
     model_version: str | None = None
     feature_version: str | None = None
     prediction_cutoff: date | None = None
-    prediction_timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    prediction_timestamp: datetime = Field(default_factory=lambda: datetime.now(UTC))
     tenant_id: str | None = None
     input_snapshot: dict[str, Any] = Field(default_factory=dict)
     upstream_signals: dict[str, dict[str, OpportunitySignalInput]] = Field(

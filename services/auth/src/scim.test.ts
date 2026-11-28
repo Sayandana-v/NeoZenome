@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
+﻿import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./auth.js', () => {
   return {
@@ -15,6 +15,7 @@ vi.mock('./rateLimit.js', () => {
 });
 
 vi.mock('./audit.js', () => ({ recordAuditEvent: vi.fn(async () => {}) }));
+afterEach(() => vi.unstubAllGlobals());
 
 const { scimSyncForOrganization } = await import('./scim.js');
 const { dbPool } = await import('./auth.js');
@@ -106,14 +107,13 @@ describe('SCIM sync', () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => page1 })
       .mockResolvedValueOnce({ ok: true, json: async () => page2 });
-    // @ts-ignore
-    global.fetch = fetchMock;
+    vi.stubGlobal('fetch', fetchMock);
 
     const res = await scimSyncForOrganization('org3');
     expect(res.ok).toBe(true);
     expect(res.summary.upserted).toBe(2);
-    // cleanup
-    // @ts-ignore
-    delete global.fetch;
-  });
 });
+});
+
+
+

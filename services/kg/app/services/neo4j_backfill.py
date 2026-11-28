@@ -1,16 +1,16 @@
 from __future__ import annotations
 
-import json
 from typing import Any
 from uuid import UUID
 
 from app.core.canonical_security import CanonicalPrincipal
+from app.core.neo4j_security import system_scope, tenant_scope
 from app.schemas.canonical import (
     CanonicalRelationshipCreate,
     ObservationCreate,
     ObservationKind,
-    SourceType,
     SourceRecordInput,
+    SourceType,
     Visibility,
 )
 from app.services.backfill import (
@@ -21,7 +21,6 @@ from app.services.backfill import (
     neo4j_relationships,
 )
 from app.services.canonical_repository import CanonicalRepository
-from app.core.neo4j_security import system_scope, tenant_scope
 
 
 def _source_record(record: dict[str, Any]) -> SourceRecordInput:

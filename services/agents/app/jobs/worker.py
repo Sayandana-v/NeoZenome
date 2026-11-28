@@ -5,7 +5,7 @@ import os
 import signal
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import redis.asyncio as redis
 from redis.exceptions import RedisError
@@ -144,13 +144,13 @@ async def process_job(
                     payload_reference=task.id,
                     original_message_id=message_id,
                     dead_letter_stream=settings.agent_dlq_stream,
-                    timestamp=datetime.now(timezone.utc).isoformat(),
+                    timestamp=datetime.now(UTC).isoformat(),
                 )
                 await _job_event(task, "job_failed", owner)
             else:
                 await _job_event(task, "job_completed", owner)
             await queue.acknowledge(message_id)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         if task.status not in {"succeeded", "failed", "cancelled"}:
             transition(task, "failed")
             task.error = "operation failed"
@@ -176,7 +176,7 @@ async def process_job(
                 payload_reference=task.id,
                 original_message_id=message_id,
                 dead_letter_stream=settings.agent_dlq_stream,
-                timestamp=datetime.now(timezone.utc).isoformat(),
+                timestamp=datetime.now(UTC).isoformat(),
             )
         await queue.acknowledge(message_id)
     except asyncio.CancelledError:

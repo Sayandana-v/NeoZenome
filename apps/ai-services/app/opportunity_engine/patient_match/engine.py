@@ -1,8 +1,8 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List
+from datetime import UTC, date, datetime
+from typing import Any
 
 from app.opportunity_engine.data.fixtures import list_fixture_assets
 from app.opportunity_engine.intelligence_47_49 import (
@@ -71,7 +71,7 @@ class PatientMatchEngine:
         Evaluates patient profile query against oncology fixture assets.
         """
         assets = list_fixture_assets()
-        matches: List[PatientMatchItem] = []
+        matches: list[PatientMatchItem] = []
 
         # Check mutation flags
         has_her2_activating_mutation = any(
@@ -260,7 +260,7 @@ class PatientMatchEngine:
             mechanism="Target inhibition",
         )
 
-    def list_benchmark_profiles(self) -> List[AssetPatientMatchProfile]:
+    def list_benchmark_profiles(self) -> list[AssetPatientMatchProfile]:
         """Returns profiles for all benchmark assets."""
         return list(self._profiles.values())
 
@@ -277,7 +277,7 @@ class PatientMatchEngine:
         is_her2_amplified = any(a in q_str for a in ["amplif", "ihc 3+", "fish+"])
         has_cns = any(c in q_str for c in ["cns", "brain", "intracranial"])
 
-        ranked_candidates: List[CandidateAssetMatchRank] = []
+        ranked_candidates: list[CandidateAssetMatchRank] = []
 
         # 1. Zongertinib
         zong_score = 50.0
@@ -302,7 +302,7 @@ class PatientMatchEngine:
                 mechanistic_synergy="; ".join(zong_reasons),
                 recommended_combination=zong_combo,
                 evidence_citations=[
-                    "Wilding et al. Nature Cancer 2024; PMID:38718468",
+                    "UNVERIFIED development fixture; invalid PMID attribution removed pending source verification",
                     "Beamion LUNG-1 Phase 1b/2 Trial (NCT04886804)",
                     "MutHER Trial: Fulvestrant + HER2 TKI in ER+/HER2-mutant mBC",
                 ],
@@ -402,14 +402,14 @@ class PatientMatchEngine:
             ranked_candidates=ranked_candidates,
             interpretation=interpretation,
             disclaimer=POPULATION_INTELLIGENCE_DISCLAIMER,
-            evaluated_at=datetime.now(timezone.utc),
+            evaluated_at=datetime.now(UTC),
         )
 
     # ==============================================================================
     # Canonical Benchmark Data
     # ==============================================================================
 
-    def _build_canonical_patient_match_profiles(self) -> Dict[str, AssetPatientMatchProfile]:
+    def _build_canonical_patient_match_profiles(self) -> dict[str, AssetPatientMatchProfile]:
         return {
             # 1. Zongertinib (BI 1810631)
             "zongertinib": AssetPatientMatchProfile(
@@ -442,8 +442,8 @@ class PatientMatchEngine:
                     evidence_citations=[
                         {
                             "source": "Nature Cancer 2024",
-                            "citation": "Wilding et al. Selective HER2 oncogenic mutant inhibition by BI 1810631 (Zongertinib); PMID:38718468",
-                            "pmid": "38718468",
+                            "citation": "UNVERIFIED development fixture; invalid PMID attribution removed pending source verification",
+                            "is_verified": False,
                         },
                         {
                             "source": "ClinicalTrials.gov",
@@ -471,7 +471,7 @@ class PatientMatchEngine:
                     evidence_citations=[
                         {
                             "source": "Nature Cancer 2024",
-                            "citation": "Wilding et al. PMID:38718468",
+                            "citation": "UNVERIFIED development fixture; invalid PMID attribution removed pending source verification",
                         }
                     ],
                 ),

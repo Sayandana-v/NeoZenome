@@ -63,7 +63,9 @@ export async function initNeo4jSchema() {
   } finally {
     try {
       await session?.close();
-    } catch (_) {}
+    } catch {
+      // Session close is best-effort; preserve the primary operation result.
+    }
   }
 }
 
@@ -99,7 +101,9 @@ export async function isAllowedByNeo4j(subjectId: string, resourceId: string, ac
   } finally {
     try {
       await session?.close();
-    } catch (_) {}
+    } catch {
+      // Session close is best-effort; preserve the primary operation result.
+    }
   }
 }
 
@@ -140,6 +144,8 @@ export async function seedPermission(subjectId: string, resourceId: string, acti
   } finally {
     try {
       await session?.close();
-    } catch (_) {}
+    } catch {
+      // Session close is best-effort; preserve the primary operation result.
+    }
   }
 }

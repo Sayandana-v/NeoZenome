@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import List, Optional
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, status
 
 from .engine import CompetitiveIntelligenceEngine
 from .models import (
@@ -22,8 +21,8 @@ def get_competitive_engine() -> CompetitiveIntelligenceEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[CompetitiveIntelligenceProfile])
-def list_benchmark_competitive_landscapes() -> List[CompetitiveIntelligenceProfile]:
+@router.get("/benchmarks", response_model=list[CompetitiveIntelligenceProfile])
+def list_benchmark_competitive_landscapes() -> list[CompetitiveIntelligenceProfile]:
     """
     Returns verified competitive intelligence profiles across canonical oncology benchmark assets
     (Zongertinib, Tucatinib, Neratinib, Poziotinib, and OX-HER2-01).
@@ -32,8 +31,8 @@ def list_benchmark_competitive_landscapes() -> List[CompetitiveIntelligenceProfi
     return engine.list_benchmark_profiles()
 
 
-@router.get("/competitors", response_model=List[CompetitorSummary])
-def list_all_competitor_entities() -> List[CompetitorSummary]:
+@router.get("/competitors", response_model=list[CompetitorSummary])
+def list_all_competitor_entities() -> list[CompetitorSummary]:
     """
     Returns the comprehensive catalog of known competitor assets, including approved standards
     of care, clinical-stage competitors, and emerging academic programs.
@@ -95,8 +94,8 @@ def get_head_to_head_comparison(asset_id: str, competitor_id: str) -> HeadToHead
     )
 
 
-@router.get("/asset/{asset_id}/white-space", response_model=List[WhiteSpaceOpportunityRecord])
-def get_asset_white_space_opportunities(asset_id: str) -> List[WhiteSpaceOpportunityRecord]:
+@router.get("/asset/{asset_id}/white-space", response_model=list[WhiteSpaceOpportunityRecord])
+def get_asset_white_space_opportunities(asset_id: str) -> list[WhiteSpaceOpportunityRecord]:
     """
     Identifies unaddressed white-space opportunities and underserved patient segments for an asset.
     """

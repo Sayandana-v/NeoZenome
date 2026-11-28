@@ -294,7 +294,7 @@ class AgentGraph:
                 {"type": "run_error", "run_id": state.run_id, "error": state.error},
             )
             raise AgentExecutionError(state.error, node=state.current_node) from exc
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             state.status = "failed"
             state.error = "graph execution timed out"
             await self._checkpoints.save(state)

@@ -1,3 +1,10 @@
+from fastapi import Request
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
+
+limiter = Limiter(key_func=get_remote_address)
+app_state = {}
 import asyncio
 from contextlib import asynccontextmanager
 from typing import Any
@@ -6,11 +13,11 @@ from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel
 
 from app.core.config import get_settings
-from app.database.neo4j import neo4j_manager
-from app.database.canonical_store import canonical_store
-from app.services.canonical_projection import CanonicalProjectionWorker
 from app.cypher import queries
-from app.routers import nodes, relationships, graph, imports, versions, canonical
+from app.database.canonical_store import canonical_store
+from app.database.neo4j import neo4j_manager
+from app.routers import canonical, graph, imports, nodes, relationships, versions
+from app.services.canonical_projection import CanonicalProjectionWorker
 from app.utils.logging import get_logger
 
 logger = get_logger(__name__)
@@ -41,8 +48,8 @@ async def lifespan(_: FastAPI):
         async with neo4j_manager.get_session() as session:
             await session.execute_write(queries.create_constraints_and_indexes)
         logger.info("Database constraints and indexes initialized successfully.")
-    except Exception as e:
-        logger.error(f"Failed to initialize database constraints and indexes: {str(e)}", exc_info=True)
+    except Exception:
+        logger.exception("Failed to initialize database constraints and indexes")
 
     try:
         await canonical_store.initialize(settings.database_url)
@@ -68,7 +75,7 @@ app = FastAPI(
     description="Core graph CRUD, Cypher execution, and traversal — the Knowledge Graph context's system of record (backs the Graph, Entity Resolution, and Ontology services).",
     version="0.1.0",
     lifespan=lifespan,
-    state=app_state,
+    state={},
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -109,6 +116,6 @@ def health(request: Request) -> dict[str, str]:
 @limiter.limit("100/minute")
 def api_health(request: Request) -> dict[str, str]:
     return {"status": "ok", "service": "kg"}
-@app.get("/api/v1/graph/health", tags=["Health"])
-def api_health() -> dict[str, str]:
-    return {"status": "ok", "service": "kg"}
+
+
+

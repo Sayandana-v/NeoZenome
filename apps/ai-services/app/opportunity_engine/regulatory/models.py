@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-
+from pydantic import BaseModel, ConfigDict, Field
 
 # ==============================================================================
 # 1. Regulatory Jurisdictions & Authorities
@@ -86,10 +85,10 @@ class RegulatorySource(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     source_type: RegulatorySourceType
     source_citation: str
-    source_url: Optional[str] = None
-    source_document_id: Optional[str] = None
+    source_url: str | None = None
+    source_document_id: str | None = None
     is_verified_evidence: bool = False
-    publication_date: Optional[date] = None
+    publication_date: date | None = None
 
 
 class RegulatoryAssetRef(BaseModel):
@@ -102,9 +101,9 @@ class RegulatoryAssetRef(BaseModel):
 class RegulatoryIndicationRef(BaseModel):
     """Canonical clinical disease indication reference."""
     model_config = ConfigDict(from_attributes=True)
-    indication_id: Optional[UUID] = None
+    indication_id: UUID | None = None
     indication_name: str
-    cancer_subtype: Optional[str] = None
+    cancer_subtype: str | None = None
 
 
 class RegulatoryEventPayload(BaseModel):
@@ -113,8 +112,8 @@ class RegulatoryEventPayload(BaseModel):
     event_type: RegulatoryEventType
     headline: str
     details: str
-    milestone_type: Optional[str] = None  # e.g., PDUFA_GOAL, ADCOM_VOTE, RTOR, ROLLING_REVIEW
-    dossier_data: Dict[str, Any] = Field(default_factory=dict)
+    milestone_type: str | None = None  # e.g., PDUFA_GOAL, ADCOM_VOTE, RTOR, ROLLING_REVIEW
+    dossier_data: dict[str, Any] = Field(default_factory=dict)
 
 
 # ==============================================================================
@@ -162,9 +161,9 @@ class RegulatoryEventRecord(BaseModel):
 
     # System Status & Integrity
     verification_status: VerificationStatus = VerificationStatus.VERIFIED_OFFICIAL_RECORD
-    policy_violation: Optional[str] = None
+    policy_violation: str | None = None
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def compute_content_hash(self) -> str:
         hasher = hashlib.sha256()
@@ -187,9 +186,7 @@ class RegulatoryEventRecord(BaseModel):
 
 class UnverifiedMarketingClaimError(ValueError):
     """Raised when marketing or promotional claims attempt to assert regulatory approval without official verified evidence."""
-    pass
 
 
 class RegulatoryVerificationPolicyError(ValueError):
     """Raised when an invalid regulatory record violates evidence standards."""
-    pass

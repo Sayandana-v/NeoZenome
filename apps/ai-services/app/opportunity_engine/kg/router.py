@@ -1,25 +1,21 @@
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, status
 
 from .engine import OncologyKnowledgeGraphEngine
 from .models import (
     CANONICAL_ONCOLOGY_RELATIONSHIPS,
     AssetOpportunityGraph,
     CreateEdgeRequest,
-    EdgeEvidenceProvenance,
     KGEdge,
     KGNode,
-    KGRelationshipType,
     MissingEvidenceProvenanceError,
     OncologyGraphQueryResult,
     RelationshipProvenanceDetail,
 )
-
-
 
 router = APIRouter(prefix="/api/v1/kg", tags=["Oncology Knowledge Graph"])
 
@@ -30,8 +26,8 @@ def get_kg_engine() -> OncologyKnowledgeGraphEngine:
     return _engine
 
 
-@router.get("/questions", response_model=List[Dict[str, Any]])
-def list_graph_questions() -> List[Dict[str, Any]]:
+@router.get("/questions", response_model=list[dict[str, Any]])
+def list_graph_questions() -> list[dict[str, Any]]:
     """Lists the 10 canonical oncology knowledge graph questions."""
     return [
         {"id": 1, "text": "What assets target HER2?"},
@@ -111,12 +107,12 @@ def get_asset_opportunity_graph(asset_id: UUID) -> AssetOpportunityGraph:
 
 @router.get(
     "/assets/{asset_id}/relationships/{category}",
-    response_model=List[RelationshipProvenanceDetail],
+    response_model=list[RelationshipProvenanceDetail],
 )
 def get_asset_relationships_by_category(
     asset_id: UUID,
     category: str,
-) -> List[RelationshipProvenanceDetail]:
+) -> list[RelationshipProvenanceDetail]:
     """
     Returns the relationship provenance details for a specific canonical relationship category.
     Examples: 'target', 'gene', 'mutation', 'disease', 'biomarker', 'patient_population',
@@ -133,8 +129,8 @@ def get_asset_relationships_by_category(
         )
 
 
-@router.get("/provenance/audit", response_model=Dict[str, Any])
-def audit_graph_provenance() -> Dict[str, Any]:
+@router.get("/provenance/audit", response_model=dict[str, Any])
+def audit_graph_provenance() -> dict[str, Any]:
     """
     Audits evidence provenance across the entire oncology knowledge graph,
     confirming that 100% of relationships retain source citations and lineage.
@@ -143,8 +139,8 @@ def audit_graph_provenance() -> Dict[str, Any]:
     return engine.get_provenance_audit_summary()
 
 
-@router.get("/relationships/canonical", response_model=List[str])
-def list_canonical_relationships() -> List[str]:
+@router.get("/relationships/canonical", response_model=list[str])
+def list_canonical_relationships() -> list[str]:
     """Returns the 15 canonical oncology opportunity graph relationships."""
     return CANONICAL_ONCOLOGY_RELATIONSHIPS
 
@@ -171,7 +167,7 @@ def create_graph_edge(
     except MissingEvidenceProvenanceError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail=f"Provenence validation failed: {str(exc)}",
+            detail=f"Provenence validation failed: {exc!s}",
         )
     except ValueError as exc:
         raise HTTPException(

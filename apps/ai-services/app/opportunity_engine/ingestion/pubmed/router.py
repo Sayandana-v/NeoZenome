@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
@@ -18,7 +17,7 @@ _service = PubMedIngestionService()
 
 
 class BatchIngestRequest(BaseModel):
-    articles: List[PubMedArticleRecord]
+    articles: list[PubMedArticleRecord]
     force_reprocess: bool = False
     run_quality_checks: bool = True
 
@@ -76,11 +75,11 @@ def get_pubmed_article_route(pmid: str) -> PubMedArticleRecord:
     return article
 
 
-@router.get("/{pmid}/observations", response_model=List[ExtractedObservation])
+@router.get("/{pmid}/observations", response_model=list[ExtractedObservation])
 def get_pubmed_observations_route(
     pmid: str,
-    category: Optional[str] = Query(None, description="Optional category filter (e.g. drug, target, cns, clinical_result)"),
-) -> List[ExtractedObservation]:
+    category: str | None = Query(None, description="Optional category filter (e.g. drug, target, cns, clinical_result)"),
+) -> list[ExtractedObservation]:
     """Retrieves all extracted observations and extraction lineage for a PMID."""
     article = _service.get_article(pmid)
     if not article:

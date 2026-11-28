@@ -12,7 +12,7 @@ Provides RESTful endpoints for:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, HTTPException, Query
@@ -113,9 +113,43 @@ def _resolve_registered_model(
 
 @router.post("/train", response_model=ModelArtifact, status_code=201)
 def train_model(req: MLTrainRequest) -> ModelArtifact:
-    """Trains an interpretable baseline model on assembled features and ground-truth labels."""
+    """Train only on datasets whose labels satisfy their evidence requirements."""
     builder = DatasetBuilder(feature_store=_feature_store)
-    dataset = builder.build_dataset(name=req.dataset_name)
+
+    is_cns_training = (
+        req.model_name == "cns"
+        or req.dataset_name.strip().lower() in {"cns", "cns_v1", "prompt_41_cns"}
+    )
+
+    if is_cns_training:
+        dataset = builder.build_cns_dataset(name="cns_v1")
+        if (
+            dataset.metadata.get("training_available") is not True
+            or dataset.metadata.get("synthetic_data_used") is True
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    dataset.metadata.get("unavailable_reason")
+                    or "CNS training requires sufficient dated, tenant-scoped observed efficacy outcomes."
+                ),
+            )
+        effective_model_name = "cns"
+    else:
+        dataset = builder.build_dataset(name=req.dataset_name)
+        if (
+            dataset.metadata.get("training_available") is not True
+            or dataset.metadata.get("synthetic_data_used") is True
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    dataset.metadata.get("unavailable_reason")
+                    or "Training requires sufficient observed, evidence-backed labels. "
+                    "Synthetic or unverified datasets cannot be used."
+                ),
+            )
+        effective_model_name = req.model_name
 
     pipeline = TrainingPipeline()
     artifact = pipeline.train(
@@ -123,7 +157,7 @@ def train_model(req: MLTrainRequest) -> ModelArtifact:
         architecture=req.architecture,
         hyperparameters=req.hyperparameters,
         stage=req.stage,
-        model_name=req.model_name,
+        model_name=effective_model_name,
         model_version=req.model_version,
     )
     _model_registry.register(artifact)
@@ -216,7 +250,7 @@ def explain_prediction(
 def evaluate_monitoring(req: MonitoringEvaluationRequest) -> ModelMonitoringReport:
     """Evaluates production signals for one exact model/feature/tenant/time scope."""
     model = _resolve_registered_model(req.model_version, req.tenant_id)
-    end = req.window_end or datetime.now(timezone.utc)
+    end = req.window_end or datetime.now(UTC)
     start = req.window_start or end - timedelta(days=1)
     try:
         report = DriftDetectionEngine.evaluate_model(

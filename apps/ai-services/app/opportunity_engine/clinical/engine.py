@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
-from uuid import UUID, uuid4
+from datetime import UTC, date, datetime
+from typing import Any
+from uuid import UUID
 
 from app.opportunity_engine.intelligence import (
     EpistemicClass,
@@ -64,8 +64,8 @@ class ClinicalDevelopmentIntelligenceEngine:
     def evaluate_asset(
         self,
         asset_id: str,
-        asset_name: Optional[str] = None,
-        custom_outcomes: Optional[List[ObservedClinicalOutcome]] = None,
+        asset_name: str | None = None,
+        custom_outcomes: list[ObservedClinicalOutcome] | None = None,
     ) -> ClinicalDevelopmentProfile:
         """
         Evaluates an asset's clinical development intelligence profile.
@@ -132,13 +132,13 @@ class ClinicalDevelopmentIntelligenceEngine:
             expert_interpretations=interpretations,
             unknowns=unknowns,
             lineages=lineages,
-            evaluated_at=datetime.now(timezone.utc),
+            evaluated_at=datetime.now(UTC),
         )
 
     def get_benchmark_profile(self, asset_id: str) -> ClinicalDevelopmentProfile:
         return self.evaluate_asset(asset_id)
 
-    def list_benchmark_profiles(self) -> List[ClinicalDevelopmentProfile]:
+    def list_benchmark_profiles(self) -> list[ClinicalDevelopmentProfile]:
         return [
             self.get_benchmark_profile("tucatinib"),
             self.get_benchmark_profile("zongertinib"),
@@ -152,9 +152,9 @@ class ClinicalDevelopmentIntelligenceEngine:
         asset_id: str,
         prediction_cutoff: date,
         *,
-        tenant_id: Optional[str] = None,
-        asset_name: Optional[str] = None,
-        custom_outcomes: Optional[List[ObservedClinicalOutcome]] = None,
+        tenant_id: str | None = None,
+        asset_name: str | None = None,
+        custom_outcomes: list[ObservedClinicalOutcome] | None = None,
         feature_store: Any | None = None,
         model_registry: Any | None = None,
     ) -> ClinicalIntelligence:
@@ -351,9 +351,9 @@ class ClinicalDevelopmentIntelligenceEngine:
     def _derive_clinical_success_probability(
         self,
         stage: ClinicalStage,
-        outcomes: List[ObservedClinicalOutcome],
-        trials: List[TrialDesignEvaluation],
-    ) -> Tuple[float, ClinicalScoreLineage]:
+        outcomes: list[ObservedClinicalOutcome],
+        trials: list[TrialDesignEvaluation],
+    ) -> tuple[float, ClinicalScoreLineage]:
         """
         Derives Bayesian Clinical Success Probability (0.01 - 0.99).
         Anchors on stage-specific historical baseline and applies likelihood updates
@@ -375,9 +375,9 @@ class ClinicalDevelopmentIntelligenceEngine:
 
         base_p = stage_anchors.get(stage, 0.20)
         p = base_p
-        inputs: Dict[str, Any] = {"stage_baseline": base_p}
-        used_ids: List[UUID] = []
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {"stage_baseline": base_p}
+        used_ids: list[UUID] = []
+        gaps: list[str] = []
 
         if not outcomes:
             gaps.append(f"No observed clinical trial outcomes recorded; probability anchored to {stage.value} benchmark baseline.")
@@ -449,9 +449,9 @@ class ClinicalDevelopmentIntelligenceEngine:
     def _derive_clinical_readiness_score(
         self,
         stage: ClinicalStage,
-        outcomes: List[ObservedClinicalOutcome],
-        trials: List[TrialDesignEvaluation],
-    ) -> Tuple[float, ClinicalScoreLineage]:
+        outcomes: list[ObservedClinicalOutcome],
+        trials: list[TrialDesignEvaluation],
+    ) -> tuple[float, ClinicalScoreLineage]:
         """
         Derives Clinical Readiness Score (0 - 100).
         Evaluates operational maturity, registrational package, companion diagnostics,
@@ -471,9 +471,9 @@ class ClinicalDevelopmentIntelligenceEngine:
         }
 
         score = stage_readiness.get(stage, 20.0)
-        inputs: Dict[str, Any] = {"stage_baseline_readiness": score}
-        used_ids: List[UUID] = [o.id for o in outcomes]
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {"stage_baseline_readiness": score}
+        used_ids: list[UUID] = [o.id for o in outcomes]
+        gaps: list[str] = []
 
         if not outcomes:
             gaps.append("No clinical trial data points observed; program at preclinical stage.")
@@ -516,9 +516,9 @@ class ClinicalDevelopmentIntelligenceEngine:
     def _derive_development_risk_score(
         self,
         stage: ClinicalStage,
-        outcomes: List[ObservedClinicalOutcome],
-        trials: List[TrialDesignEvaluation],
-    ) -> Tuple[float, ClinicalScoreLineage]:
+        outcomes: list[ObservedClinicalOutcome],
+        trials: list[TrialDesignEvaluation],
+    ) -> tuple[float, ClinicalScoreLineage]:
         """
         Derives Development Risk Score (0 - 100). Higher = higher risk!
         Composites:
@@ -529,9 +529,9 @@ class ClinicalDevelopmentIntelligenceEngine:
         - Competitive obsolescence / crowded landscape: +10 pts
         """
         risk = 20.0  # Base pipeline uncertainty
-        inputs: Dict[str, Any] = {"base_risk": 20.0}
-        used_ids: List[UUID] = []
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {"base_risk": 20.0}
+        used_ids: list[UUID] = []
+        gaps: list[str] = []
 
         if stage == ClinicalStage.PRECLINICAL:
             risk = 75.0
@@ -589,9 +589,9 @@ class ClinicalDevelopmentIntelligenceEngine:
     def _derive_evidence_confidence(
         self,
         stage: ClinicalStage,
-        outcomes: List[ObservedClinicalOutcome],
-        trials: List[TrialDesignEvaluation],
-    ) -> Tuple[float, ClinicalScoreLineage]:
+        outcomes: list[ObservedClinicalOutcome],
+        trials: list[TrialDesignEvaluation],
+    ) -> tuple[float, ClinicalScoreLineage]:
         """
         Derives Evidence Confidence (0.0 - 1.0).
         Calibrated by sample size, prospective design, randomized control,
@@ -609,8 +609,8 @@ class ClinicalDevelopmentIntelligenceEngine:
 
         conf = 0.0
         used_ids = [o.id for o in outcomes]
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         total_n = sum(o.sample_size for o in outcomes)
         inputs["total_patients_enrolled"] = total_n
@@ -667,7 +667,7 @@ class ClinicalDevelopmentIntelligenceEngine:
     # Canonical Benchmark Data
     # ==============================================================================
 
-    def _load_canonical_benchmark_clinical_data(self) -> Dict[str, Dict[str, Any]]:
+    def _load_canonical_benchmark_clinical_data(self) -> dict[str, dict[str, Any]]:
         return {
             # 1. Tucatinib (Tukysa) — Approved Phase 3 Benchmark
             "tucatinib": {
@@ -772,8 +772,8 @@ class ClinicalDevelopmentIntelligenceEngine:
                         treatment_discontinuation_pct=2.9,
                         dose_reduction_pct=8.5,
                         endpoint_review=EndpointReviewType.BLINDED_INDEPENDENT_CENTRAL_REVIEW,
-                        source_citation="Beamion LUNG-1 Interim Analysis; Nature Cancer 2024; PMID:38718468",
-                        pmid="38718468",
+                        source_citation="UNVERIFIED interim analysis metrics; Beamion LUNG-1 ClinicalTrials.gov NCT04886804 retained as trial identifier only",
+                        pmid=None,
                     ),
                 ],
                 "model_predictions": [

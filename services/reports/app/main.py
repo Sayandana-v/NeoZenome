@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -50,7 +50,7 @@ def generate_report(req: GenerateReportRequest) -> Report:
         title=req.title,
         type=req.type,
         status="generating",
-        createdAt=datetime.now(timezone.utc).isoformat(),
+        createdAt=datetime.now(UTC).isoformat(),
     )
     _REPORTS[report.id] = report.model_dump()
     return report

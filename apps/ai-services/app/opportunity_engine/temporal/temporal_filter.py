@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Dict, List, Optional, Tuple
-from uuid import UUID
+from typing import Any
 
 from app.opportunity_engine.domain.canonical_model import DevelopmentStage
-from .leakage_detector import InformationLeakageDetector
+
 from .models import (
     EvidenceCutoff,
-    LeakageAuditReport,
     OutcomeAvailability,
 )
 
@@ -22,14 +20,14 @@ class TemporalFilter:
     @classmethod
     def filter_evidence_records(
         cls,
-        evidence_items: List[Dict[str, Any]],
+        evidence_items: list[dict[str, Any]],
         cutoff: EvidenceCutoff,
-    ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         """
         Splits evidence items into strictly eligible vs suppressed collections.
         """
-        eligible: List[Dict[str, Any]] = []
-        suppressed: List[Dict[str, Any]] = []
+        eligible: list[dict[str, Any]] = []
+        suppressed: list[dict[str, Any]] = []
 
         for item in evidence_items:
             pub_date_str = item.get("publication_date") or item.get("as_of_date")
@@ -48,14 +46,14 @@ class TemporalFilter:
     @classmethod
     def filter_outcomes(
         cls,
-        outcomes: List[OutcomeAvailability],
+        outcomes: list[OutcomeAvailability],
         cutoff: EvidenceCutoff,
-    ) -> Tuple[List[OutcomeAvailability], List[OutcomeAvailability]]:
+    ) -> tuple[list[OutcomeAvailability], list[OutcomeAvailability]]:
         """
         Splits outcomes into those publicly known at cutoff vs suppressed future outcomes.
         """
-        known: List[OutcomeAvailability] = []
-        future: List[OutcomeAvailability] = []
+        known: list[OutcomeAvailability] = []
+        future: list[OutcomeAvailability] = []
 
         for out in outcomes:
             if out.is_available_at(cutoff.cutoff_date):
@@ -70,7 +68,7 @@ class TemporalFilter:
         cls,
         asset_id: str,
         cutoff_date: date,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Resolves the exact historical stage, owner, and primary indication
         as they existed on cutoff_date, suppressing later approvals, failures, or acquisitions.

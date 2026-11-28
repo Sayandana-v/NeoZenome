@@ -1,5 +1,7 @@
 from neo4j import AsyncDriver, AsyncGraphDatabase
+
 from app.core.config import Settings
+
 
 class Neo4jManager:
     def __init__(self):

@@ -1,12 +1,12 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, status
-
 from pydantic import BaseModel
+
 from .models import (
     RegulatoryEventRecord,
     RegulatoryEventType,
@@ -25,22 +25,22 @@ def get_regulatory_service() -> RegulatoryIntelligenceService:
 
 
 class BatchRegulatoryIngestRequest(BaseModel):
-    events: List[RegulatoryEventRecord]
+    events: list[RegulatoryEventRecord]
     strict: bool = False
 
 
 class BatchRegulatoryIngestResponse(BaseModel):
     total_submitted: int
     total_ingested: int
-    events: List[RegulatoryEventRecord]
+    events: list[RegulatoryEventRecord]
 
 
-@router.get("/assets/{asset_id}/timeline", response_model=List[RegulatoryEventRecord])
+@router.get("/assets/{asset_id}/timeline", response_model=list[RegulatoryEventRecord])
 def get_asset_regulatory_timeline(
     asset_id: UUID,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
     include_rejected: bool = Query(False, description="Whether to include rejected unverified marketing claims"),
-) -> List[RegulatoryEventRecord]:
+) -> list[RegulatoryEventRecord]:
     """
     Returns the complete, chronologically ordered regulatory events timeline for an asset.
     Strictly filters out events occurring after cutoff_date when specified.
@@ -56,9 +56,9 @@ def get_asset_regulatory_timeline(
 @router.get("/assets/{asset_id}/status")
 def get_asset_regulatory_status(
     asset_id: UUID,
-    cutoff_date: Optional[date] = Query(None, description="Temporal cutoff date (defaults to today)"),
-    indication: Optional[str] = Query(None, description="Optional disease indication name filter"),
-) -> Dict[str, Any]:
+    cutoff_date: date | None = Query(None, description="Temporal cutoff date (defaults to today)"),
+    indication: str | None = Query(None, description="Optional disease indication name filter"),
+) -> dict[str, Any]:
     """
     Synthesizes the verifiable regulatory status of an asset as of cutoff_date.
     """
@@ -113,11 +113,11 @@ def batch_record_regulatory_events(
         )
 
 
-@router.get("/events/type/{event_type}", response_model=List[RegulatoryEventRecord])
+@router.get("/events/type/{event_type}", response_model=list[RegulatoryEventRecord])
 def get_regulatory_events_by_type(
     event_type: RegulatoryEventType,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date to prevent leakage"),
-) -> List[RegulatoryEventRecord]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date to prevent leakage"),
+) -> list[RegulatoryEventRecord]:
     """
     Retrieves all regulatory events of a specified event type (e.g. FAST_TRACK,
     BREAKTHROUGH_THERAPY, ORPHAN_DRUG, ACCELERATED_APPROVAL, FULL_APPROVAL,

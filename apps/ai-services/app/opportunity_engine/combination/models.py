@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -62,9 +62,9 @@ class PreclinicalEvidenceEvaluation(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    in_vitro_synergy: Optional[str] = Field(default=None, description="e.g. Bliss excess score 0.28 (synergistic), Loewe CI = 0.45")
-    in_vivo_models: List[str] = Field(default_factory=list, description="e.g. CDX xenograft, PDX mutant breast cancer model")
-    tumor_growth_inhibition_pct: Optional[float] = Field(default=None, description="Reported TGI percentage in combination vs monotherapy")
+    in_vitro_synergy: str | None = Field(default=None, description="e.g. Bliss excess score 0.28 (synergistic), Loewe CI = 0.45")
+    in_vivo_models: list[str] = Field(default_factory=list, description="e.g. CDX xenograft, PDX mutant breast cancer model")
+    tumor_growth_inhibition_pct: float | None = Field(default=None, description="Reported TGI percentage in combination vs monotherapy")
     summary: str
 
 
@@ -74,12 +74,12 @@ class ClinicalEvidenceEvaluation(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    trial_phase: Optional[str] = Field(default=None, description="e.g. Phase 3 Randomized, Phase 1b/2 Basket, Approved SOC")
-    nct_id: Optional[str] = None
-    reported_orr_pct: Optional[float] = None
-    reported_pfs_months: Optional[float] = None
+    trial_phase: str | None = Field(default=None, description="e.g. Phase 3 Randomized, Phase 1b/2 Basket, Approved SOC")
+    nct_id: str | None = None
+    reported_orr_pct: float | None = None
+    reported_pfs_months: float | None = None
     summary: str
-    citations: List[Dict[str, Any]] = Field(default_factory=list)
+    citations: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class ToxicityOverlapEvaluation(BaseModel):
@@ -89,8 +89,8 @@ class ToxicityOverlapEvaluation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     overlap_severity: ToxicityOverlapSeverity
-    shared_adverse_events: List[str] = Field(default_factory=list, description="e.g. Diarrhea, Neutropenia, Hyperglycemia, Rash")
-    dose_limiting_toxicities: List[str] = Field(default_factory=list)
+    shared_adverse_events: list[str] = Field(default_factory=list, description="e.g. Diarrhea, Neutropenia, Hyperglycemia, Rash")
+    dose_limiting_toxicities: list[str] = Field(default_factory=list)
     therapeutic_window_impact: str
     mitigation_strategy: str
 
@@ -174,12 +174,12 @@ class RecommendedCombinationStrategy(BaseModel):
     toxicity_overlap: ToxicityOverlapEvaluation
     pharmacological_feasibility: PharmacologicalFeasibilityEvaluation
     development_feasibility: DevelopmentFeasibilityEvaluation
-    existing_combinations: List[ExistingCombinationReference] = Field(default_factory=list)
-    competitive_combinations: List[CompetitiveCombinationReference] = Field(default_factory=list)
+    existing_combinations: list[ExistingCombinationReference] = Field(default_factory=list)
+    competitive_combinations: list[CompetitiveCombinationReference] = Field(default_factory=list)
 
     # Synthesis Outputs
     rationale: str
-    evidence_citations: List[Dict[str, Any]] = Field(default_factory=list)
+    evidence_citations: list[dict[str, Any]] = Field(default_factory=list)
     confidence: float = Field(ge=0.0, le=1.0)
     development_risk_score: float = Field(ge=0.0, le=100.0)
     development_risk_tier: DevelopmentRiskTier
@@ -220,15 +220,15 @@ class CombinationIntelligenceProfile(BaseModel):
     asset_id: str
     asset_name: str
     primary_combination: RecommendedCombinationStrategy
-    recommended_combinations: List[RecommendedCombinationStrategy] = Field(default_factory=list)
-    epistemic_audit: Dict[str, Any] = Field(default_factory=dict)
+    recommended_combinations: list[RecommendedCombinationStrategy] = Field(default_factory=list)
+    epistemic_audit: dict[str, Any] = Field(default_factory=dict)
     disclaimer: str = Field(default=COMBINATION_INTELLIGENCE_DISCLAIMER)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class EvaluateCombinationQuery(BaseModel):
-    asset_id: Optional[str] = None
-    resistance_mechanism: Optional[str] = None
+    asset_id: str | None = None
+    resistance_mechanism: str | None = None
     min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)
-    max_risk_tier: Optional[DevelopmentRiskTier] = None
+    max_risk_tier: DevelopmentRiskTier | None = None
     include_ai_generated: bool = Field(default=True)

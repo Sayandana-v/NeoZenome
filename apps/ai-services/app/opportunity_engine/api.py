@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -27,17 +26,17 @@ router = APIRouter(prefix="/api/v1/decision", tags=["Opportunity Decision Engine
 
 
 class CompareRequest(BaseModel):
-    asset_ids: List[str] = Field(default=["zongertinib", "neratinib"])
+    asset_ids: list[str] = Field(default=["zongertinib", "neratinib"])
     target: str = "HER2"
     indication: str = "Breast Cancer"
     setting: str = "Metastatic"
 
 
-@router.get("/assets", response_model=List[AssetIntelligence])
+@router.get("/assets", response_model=list[AssetIntelligence])
 def list_assets(
-    target: Optional[str] = Query(None, description="Target filter, e.g. HER2"),
-    action: Optional[StrategicAction] = Query(None, description="Action filter, e.g. PURSUE"),
-) -> List[AssetIntelligence]:
+    target: str | None = Query(None, description="Target filter, e.g. HER2"),
+    action: StrategicAction | None = Query(None, description="Action filter, e.g. PURSUE"),
+) -> list[AssetIntelligence]:
     assets = list_fixture_assets()
     if target:
         assets = [a for a in assets if a.target.lower() == target.lower()]
@@ -79,7 +78,7 @@ def backtest(query: HistoricalBacktestQuery) -> HistoricalBacktestResult:
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
     except AssertionError as e:
-        raise HTTPException(status_code=400, detail=f"Anti-leakage violation: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Anti-leakage violation: {e!s}")
 
 
 @router.get("/opportunities")
@@ -117,10 +116,11 @@ def get_opportunity_matrix() -> dict:
 @router.get("/assets/{asset_id}/evidence")
 def get_asset_evidence_route(
     asset_id: str,
-    cutoff_date: Optional[str] = Query(None, description="ISO date cutoff for anti-leakage evaluation"),
+    cutoff_date: str | None = Query(None, description="ISO date cutoff for anti-leakage evaluation"),
 ) -> dict:
     from datetime import date
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -146,6 +146,7 @@ def get_asset_evidence_route(
 @router.get("/assets/{asset_id}/lineage")
 def get_asset_lineage_route(asset_id: str) -> dict:
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -158,6 +159,7 @@ def get_asset_lineage_route(asset_id: str) -> dict:
 @router.get("/assets/{asset_id}/lineage/verify")
 def verify_asset_lineage_route(asset_id: str) -> dict:
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -177,6 +179,7 @@ def verify_asset_lineage_route(asset_id: str) -> dict:
 def get_asset_provenance_graph_route(asset_id: str) -> dict:
     """Returns complete immutable provenance DAG with cryptographic Merkle root hash."""
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -193,6 +196,7 @@ def traceback_recommendation_provenance_route(asset_id: str) -> dict:
      normalization -> extraction -> source) to root evidence sources.
     """
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -208,6 +212,7 @@ def get_asset_evidence_quality_route(asset_id: str) -> dict:
     exposing quality, calibrated confidence, transparent limitations, and epistemic warnings.
     """
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -265,6 +270,7 @@ def get_asset_evidence_contradictions_route(asset_id: str) -> dict:
     quality scores, confidence levels, and mechanistic explanations.
     """
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -292,6 +298,7 @@ def get_asset_evidence_contradiction_report_route(asset_id: str) -> dict:
     and unresolved dispute flags.
     """
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
 
     service = EvidenceService()
@@ -309,11 +316,11 @@ def get_asset_evidence_contradiction_report_route(asset_id: str) -> dict:
 @router.get("/assets/{asset_id}/evidence/temporal-query")
 def query_asset_evidence_by_time_route(
     asset_id: str,
-    as_of_date: Optional[str] = Query(None, description="ISO as-of / historical cutoff date (YYYY-MM-DD)"),
-    start_date: Optional[str] = Query(None, description="ISO range start date (YYYY-MM-DD)"),
-    end_date: Optional[str] = Query(None, description="ISO range end date (YYYY-MM-DD)"),
+    as_of_date: str | None = Query(None, description="ISO as-of / historical cutoff date (YYYY-MM-DD)"),
+    start_date: str | None = Query(None, description="ISO range start date (YYYY-MM-DD)"),
+    end_date: str | None = Query(None, description="ISO range end date (YYYY-MM-DD)"),
     date_field: str = Query("any_date", description="Target temporal coordinate: publication_date, observation_date, trial_date, outcome_date, regulatory_date, licensing_date, prediction_cutoff, public_availability_date, any_date"),
-    prediction_cutoff: Optional[str] = Query(None, description="Explicit prediction cutoff boundary"),
+    prediction_cutoff: str | None = Query(None, description="Explicit prediction cutoff boundary"),
 ) -> dict:
     """
     Queries all evidence for an asset across the 8 scientific temporal coordinates:
@@ -323,8 +330,12 @@ def query_asset_evidence_by_time_route(
     """
     from datetime import date
     from uuid import UUID
+
     from app.opportunity_engine.evidence.service import EvidenceService
-    from app.opportunity_engine.temporal.models import TemporalDateField, TemporalQueryFilter
+    from app.opportunity_engine.temporal.models import (
+        TemporalDateField,
+        TemporalQueryFilter,
+    )
 
     service = EvidenceService()
     uuid_map = {
@@ -364,9 +375,9 @@ def query_asset_evidence_by_time_route(
 @router.get("/snapshots/{asset_id}")
 def get_historical_snapshot_route(
     asset_id: str,
-    cutoff_date: Optional[str] = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
-    prediction_cutoff: Optional[str] = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
-    evidence_cutoff: Optional[str] = Query(None, description="ISO evidence cutoff date (YYYY-MM-DD)"),
+    cutoff_date: str | None = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
+    prediction_cutoff: str | None = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
+    evidence_cutoff: str | None = Query(None, description="ISO evidence cutoff date (YYYY-MM-DD)"),
     strict_audit: bool = Query(True, description="Enforce strict anti-leakage audit"),
 ) -> dict:
     """Legacy alias for historical snapshot evaluation."""
@@ -387,6 +398,7 @@ def evaluate_historical_snapshot_post_route(req: dict) -> dict:
     Strictly prevents future information leakage.
     """
     from datetime import date
+
     from app.opportunity_engine.temporal import (
         InformationLeakageError,
         TemporalIntelligenceEngine,
@@ -415,7 +427,7 @@ def evaluate_historical_snapshot_post_route(req: dict) -> dict:
         )
         return snapshot.model_dump(mode="json")
     except InformationLeakageError as e:
-        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {e!s}")
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -423,9 +435,9 @@ def evaluate_historical_snapshot_post_route(req: dict) -> dict:
 @router.get("/historical/snapshots/{asset_id}")
 def get_historical_snapshot_by_cutoffs_route(
     asset_id: str,
-    prediction_cutoff: Optional[str] = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
-    evidence_cutoff: Optional[str] = Query(None, description="ISO evidence cutoff date (YYYY-MM-DD)"),
-    cutoff_date: Optional[str] = Query(None, description="ISO cutoff date (YYYY-MM-DD)"),
+    prediction_cutoff: str | None = Query(None, description="ISO prediction cutoff date (YYYY-MM-DD)"),
+    evidence_cutoff: str | None = Query(None, description="ISO evidence cutoff date (YYYY-MM-DD)"),
+    cutoff_date: str | None = Query(None, description="ISO cutoff date (YYYY-MM-DD)"),
     strict_audit: bool = Query(True, description="Enforce strict anti-leakage audit"),
 ) -> dict:
     """
@@ -433,6 +445,7 @@ def get_historical_snapshot_by_cutoffs_route(
     Calculates prediction_cutoff, evidence_cutoff, and outcome_known_at_cutoff.
     """
     from datetime import date
+
     from app.opportunity_engine.temporal import (
         InformationLeakageError,
         TemporalIntelligenceEngine,
@@ -454,7 +467,7 @@ def get_historical_snapshot_by_cutoffs_route(
         )
         return snapshot.model_dump(mode="json")
     except InformationLeakageError as e:
-        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {e!s}")
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -465,6 +478,7 @@ def batch_evaluate_historical_route(req: dict) -> dict:
     Batch evaluates a cohort of assets at an exact historical cutoff.
     """
     from datetime import date
+
     from app.opportunity_engine.temporal import (
         InformationLeakageError,
         TemporalIntelligenceEngine,
@@ -498,7 +512,7 @@ def batch_evaluate_historical_route(req: dict) -> dict:
             "snapshots": [s.model_dump(mode="json") for s in snapshots],
         }
     except InformationLeakageError as e:
-        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {str(e)}")
+        raise HTTPException(status_code=400, detail=f"Temporal Leakage Violation: {e!s}")
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
@@ -525,8 +539,8 @@ def get_historical_timeline_route(asset_id: str) -> dict:
 @router.get("/evidence/ranked/{asset_id}")
 def get_ranked_asset_evidence(
     asset_id: str,
-    as_of: Optional[str] = Query(None, description="As-of evaluation date YYYY-MM-DD"),
-    cutoff: Optional[str] = Query(None, description="Prediction cutoff date YYYY-MM-DD"),
+    as_of: str | None = Query(None, description="As-of evaluation date YYYY-MM-DD"),
+    cutoff: str | None = Query(None, description="Prediction cutoff date YYYY-MM-DD"),
 ) -> dict:
     """
     Ranks all evidence for an asset across the 9 canonical dimensions:
@@ -536,6 +550,7 @@ def get_ranked_asset_evidence(
     """
     from datetime import date
     from uuid import UUID
+
     from app.opportunity_engine.evidence import EvidenceService
 
     parsed_as_of = date.fromisoformat(as_of) if as_of else None
@@ -563,6 +578,7 @@ def rank_custom_evidence_list(
     Ranks arbitrary evidence items using the 9-dimensional ranking engine.
     """
     from datetime import date
+
     from app.opportunity_engine.evidence import EvidenceRankingEngine
 
     items = payload.get("evidence_items", [])

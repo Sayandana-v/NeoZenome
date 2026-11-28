@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from enum import Enum
 from typing import Any
 
@@ -37,7 +37,7 @@ class JobProgress:
     processed_documents: int = 0
     failed_documents: int = 0
     dead_lettered_documents: int = 0
-    last_update: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    last_update: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 
 @dataclass
@@ -47,7 +47,7 @@ class IngestionJob:
     query: str
     organization_id: str | None = None
     status: JobStatus = JobStatus.QUEUED
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     started_at: datetime | None = None
     completed_at: datetime | None = None
     schedule: str | None = None
@@ -154,19 +154,19 @@ class IngestionOrchestrator:
     def _compute_next_run(
         self, schedule: str, reference: datetime | None = None
     ) -> datetime:
-        now = reference or datetime.now(timezone.utc)
+        now = reference or datetime.now(UTC)
         if not croniter.is_valid(schedule):
             raise ValueError("invalid schedule expression")
         next_run = croniter(schedule, now).get_next(datetime)
         if next_run.tzinfo is None:
-            next_run = next_run.replace(tzinfo=timezone.utc)
+            next_run = next_run.replace(tzinfo=UTC)
         return next_run
 
     async def _scheduler_loop(self) -> None:
         while not self._stop_event.is_set():
             try:
                 await asyncio.sleep(3)
-                now = datetime.now(timezone.utc)
+                now = datetime.now(UTC)
                 async with postgres_manager.acquire() as connection:
                     await connection.execute(
                         "SELECT set_config('app.literature_system_scope', 'true', true)"
@@ -251,7 +251,7 @@ class IngestionOrchestrator:
                 total_documents=row["documents_total"],
                 processed_documents=row["documents_processed"],
                 failed_documents=row["documents_failed"],
-                last_update=datetime.now(timezone.utc),
+                last_update=datetime.now(UTC),
             ),
             error_message=row["error_message"],
             retry_count=row["retry_count"],
@@ -272,7 +272,7 @@ class IngestionOrchestrator:
             raise ValueError("job retry limit has been reached")
 
         job.retry_count += 1
-        job.backoff_until = datetime.now(timezone.utc) + timedelta(
+        job.backoff_until = datetime.now(UTC) + timedelta(
             seconds=5 * job.retry_count
         )
         job.status = JobStatus.QUEUED
@@ -301,17 +301,17 @@ class IngestionOrchestrator:
         while not self._stop_event.is_set():
             try:
                 job = await asyncio.wait_for(self._queue.get(), timeout=1.0)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 continue
 
-            if job.backoff_until and job.backoff_until > datetime.now(timezone.utc):
+            if job.backoff_until and job.backoff_until > datetime.now(UTC):
                 await asyncio.sleep(
-                    (job.backoff_until - datetime.now(timezone.utc)).total_seconds()
+                    (job.backoff_until - datetime.now(UTC)).total_seconds()
                 )
 
             if job.cancel_requested:
                 job.status = JobStatus.CANCELLED
-                job.completed_at = datetime.now(timezone.utc)
+                job.completed_at = datetime.now(UTC)
                 self._metrics["ingestion.jobs_cancelled"] += 1
                 await self._persist_job_state(job)
                 continue
@@ -320,7 +320,7 @@ class IngestionOrchestrator:
 
     async def _process_job(self, job: IngestionJob) -> None:
         job.status = JobStatus.RUNNING
-        job.started_at = datetime.now(timezone.utc)
+        job.started_at = datetime.now(UTC)
         self._metrics["ingestion.jobs_started"] += 1
         await self._persist_job_state(job)
 
@@ -331,11 +331,15 @@ class IngestionOrchestrator:
                 processor = PubMedIngestionProcessor()
                 await processor.run(job, self._persist_job_state)
             elif job.source == "clinicaltrials":
-                from app.services.clinicaltrials_ingestion import ClinicalTrialsIngestionProcessor
+                from app.services.clinicaltrials_ingestion import (
+                    ClinicalTrialsIngestionProcessor,
+                )
 
                 processor = ClinicalTrialsIngestionProcessor()
             elif job.source == "regulatory":
-                from app.services.regulatory_ingestion import RegulatoryIngestionProcessor
+                from app.services.regulatory_ingestion import (
+                    RegulatoryIngestionProcessor,
+                )
 
                 processor = RegulatoryIngestionProcessor()
                 await processor.run(job, self._persist_job_state)
@@ -361,7 +365,7 @@ class IngestionOrchestrator:
                 "source": job.source,
                 "query": job.query,
                 "error_message": job.error_message,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "created_at": datetime.now(UTC).isoformat(),
                 "status": DeadLetterStatus.PENDING.value,
             }
             job.dead_letter_items.append(dead_letter_item)
@@ -370,7 +374,7 @@ class IngestionOrchestrator:
             self._metrics["ingestion.dead_letters"] += 1
             logger.exception("Ingestion job failed", extra={"job_id": job.job_id})
         finally:
-            job.completed_at = datetime.now(timezone.utc)
+            job.completed_at = datetime.now(UTC)
             await self._persist_job_state(job)
             if job.schedule and job.status in {JobStatus.COMPLETED, JobStatus.FAILED}:
                 await self._reschedule(job)
@@ -396,7 +400,7 @@ class IngestionOrchestrator:
                 break
             await asyncio.sleep(0.01)
             job.progress.processed_documents += 1
-            job.progress.last_update = datetime.now(timezone.utc)
+            job.progress.last_update = datetime.now(UTC)
             if index == 7 and job.retry_count == 0:
                 raise RuntimeError("temporary ingestion error")
 

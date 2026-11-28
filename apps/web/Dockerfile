@@ -19,6 +19,7 @@ WORKDIR /repo
 COPY --from=deps /repo /repo
 COPY . .
 RUN pnpm --filter=@ai-rxos/types... --filter=@ai-rxos/ui... --filter=@ai-rxos/sdk... build
+ENV NEXT_STANDALONE=true
 RUN pnpm --filter=@ai-rxos/web build
 
 # ---- runtime ----

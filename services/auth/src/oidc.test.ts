@@ -1,4 +1,4 @@
-import { vi, describe, it, expect, beforeEach } from 'vitest';
+﻿import { vi, describe, it, expect, beforeEach, afterEach } from 'vitest';
 
 vi.mock('./auth.js', () => ({ dbPool: { query: vi.fn() } }));
 vi.mock('./logger.js', () => ({ logInfo: vi.fn(), logWarn: vi.fn() }));
@@ -7,6 +7,7 @@ const { createOidcProvider, listOidcProviders, getOidcProvider, refreshOidcProvi
 const { dbPool } = await import('./auth.js');
 
 describe('OIDC provider helpers', () => {
+  afterEach(() => vi.unstubAllGlobals());
   beforeEach(() => {
     (dbPool.query as any).mockReset();
   });
@@ -89,14 +90,11 @@ describe('OIDC provider helpers', () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({ ok: true, json: async () => metadata })
       .mockResolvedValueOnce({ ok: true, json: async () => ({ keys: [] }) });
-    // @ts-ignore
-    global.fetch = fetchMock;
+    vi.stubGlobal('fetch', fetchMock);
 
     const result = await refreshOidcProviderMetadata('org1', 'p1');
     expect(result.authorization_endpoint).toBe(metadata.authorization_endpoint);
-    // @ts-ignore
-    delete global.fetch;
-  }, { timeout: 20000 });
+}, { timeout: 20000 });
 
   it('updates provider fields and clears metadata when issuer changes', async () => {
     const provider = { id: 'p1', name: 'Acme', issuer: 'https://example.com', clientId: 'abc', clientSecret: 'secret', createdAt: new Date().toISOString(), metadata: { issuer: 'https://example.com' } };
@@ -132,3 +130,6 @@ describe('OIDC provider helpers', () => {
     expect(client.client_metadata.redirect_uris[0]).toBe('https://app.example/cb');
   });
 });
+
+
+

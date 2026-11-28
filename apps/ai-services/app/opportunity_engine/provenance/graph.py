@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from collections import defaultdict, deque
 import hashlib
-from typing import Dict, List, Optional, Set, Tuple
+from collections import defaultdict, deque
 from uuid import UUID
 
 from app.opportunity_engine.domain.canonical_model import StrategicAction
@@ -14,6 +13,7 @@ from app.opportunity_engine.evidence.models import (
     ModelOutput,
     RecommendationLineage,
 )
+
 from .models import (
     DecisionInputRecord,
     ModelInputRecord,
@@ -32,7 +32,6 @@ from .models import (
 
 class ProvenanceIntegrityError(ValueError):
     """Raised when an immutable provenance link or cryptographic hash is broken."""
-    pass
 
 
 class ProvenanceGraphEngine:
@@ -50,20 +49,20 @@ class ProvenanceGraphEngine:
     """
 
     def __init__(self) -> None:
-        self.nodes: Dict[UUID, ProvenanceNode] = {}
-        self.edges: List[ProvenanceEdge] = []
-        self.entity_to_node: Dict[UUID, UUID] = {}
+        self.nodes: dict[UUID, ProvenanceNode] = {}
+        self.edges: list[ProvenanceEdge] = []
+        self.entity_to_node: dict[UUID, UUID] = {}
 
         # Raw stage records
-        self.sources: Dict[UUID, EvidenceSource] = {}
-        self.extractions: Dict[UUID, EvidenceExtraction] = {}
-        self.normalizations: Dict[UUID, NormalizationRecord] = {}
-        self.observations: Dict[UUID, EvidenceObservation] = {}
-        self.features: Dict[UUID, DerivedFeature] = {}
-        self.model_inputs: Dict[UUID, ModelInputRecord] = {}
-        self.model_outputs: Dict[UUID, ModelOutput] = {}
-        self.decision_inputs: Dict[UUID, DecisionInputRecord] = {}
-        self.recommendations: Dict[UUID, RecommendationLineage] = {}
+        self.sources: dict[UUID, EvidenceSource] = {}
+        self.extractions: dict[UUID, EvidenceExtraction] = {}
+        self.normalizations: dict[UUID, NormalizationRecord] = {}
+        self.observations: dict[UUID, EvidenceObservation] = {}
+        self.features: dict[UUID, DerivedFeature] = {}
+        self.model_inputs: dict[UUID, ModelInputRecord] = {}
+        self.model_outputs: dict[UUID, ModelOutput] = {}
+        self.decision_inputs: dict[UUID, DecisionInputRecord] = {}
+        self.recommendations: dict[UUID, RecommendationLineage] = {}
 
     # ==========================================================================
     # 1. Source Stage
@@ -168,7 +167,7 @@ class ProvenanceGraphEngine:
         self,
         normalization: NormalizationRecord,
         extraction_id: UUID,
-        observation: Optional[EvidenceObservation] = None,
+        observation: EvidenceObservation | None = None,
     ) -> ProvenanceNode:
         """Records numeric/categorical normalization from raw extracted text."""
         if extraction_id not in self.extractions:
@@ -231,7 +230,7 @@ class ProvenanceGraphEngine:
     def record_feature_derivation(
         self,
         feature: DerivedFeature,
-        parent_entity_ids: List[UUID],
+        parent_entity_ids: list[UUID],
     ) -> ProvenanceNode:
         """Records intermediate mathematical/scientific feature derivation."""
         if not parent_entity_ids:
@@ -414,7 +413,7 @@ class ProvenanceGraphEngine:
     def record_decision_input(
         self,
         decision_input: DecisionInputRecord,
-    ) -> Tuple[ProvenanceNode, str]:
+    ) -> tuple[ProvenanceNode, str]:
         """
         Records final decision stage synthesizing model outputs into strategic action.
         Computes Merkle root hash sealing the unbroken immutable chain.
@@ -496,9 +495,9 @@ class ProvenanceGraphEngine:
         asset_id = rec_node.asset_id
 
         # Collect nodes by stage via backward traversal
-        visited_nodes: Set[UUID] = set()
+        visited_nodes: set[UUID] = set()
         queue = deque([rec_node_id])
-        stage_nodes: Dict[ProvenanceStage, List[ProvenanceNode]] = defaultdict(list)
+        stage_nodes: dict[ProvenanceStage, list[ProvenanceNode]] = defaultdict(list)
 
         while queue:
             curr_id = queue.popleft()
@@ -638,7 +637,7 @@ class ProvenanceGraphEngine:
         rec_node_id = self.entity_to_node[recommendation_id]
         rec_node = self.nodes[rec_node_id]
 
-        visited: Set[UUID] = set()
+        visited: set[UUID] = set()
         queue = deque([rec_node_id])
         while queue:
             curr = queue.popleft()
@@ -682,9 +681,9 @@ class ProvenanceGraphEngine:
         Computes a deterministic cryptographic Merkle root hash across all nodes
         in the DAG leading up to the given root decision.
         """
-        visited: Set[UUID] = set()
+        visited: set[UUID] = set()
         queue = deque([root_node_id])
-        all_hashes: List[str] = []
+        all_hashes: list[str] = []
 
         while queue:
             curr = queue.popleft()

@@ -9,19 +9,15 @@ divergent developmental aliases.
 from __future__ import annotations
 
 import difflib
-import re
-from typing import Dict, List, Optional, Set, Tuple
-from uuid import UUID, uuid4
-
 from enum import StrEnum
+from uuid import UUID
+
 from pydantic import BaseModel, Field
 
 from app.opportunity_engine.domain.canonical_model import (
     Asset,
     AssetAlias,
     AssetDevelopmentCode,
-    AssetIdentity,
-    AssetRelationship,
     AuditEvent,
     AuditEventType,
     normalize_key,
@@ -52,8 +48,8 @@ class ResolutionMatch(BaseModel):
     is_canonical: bool = True
     target: str = ""
     modality: str = ""
-    owner: Optional[str] = None
-    stage: Optional[str] = None
+    owner: str | None = None
+    stage: str | None = None
 
 
 class ResolutionResult(BaseModel):
@@ -61,25 +57,25 @@ class ResolutionResult(BaseModel):
     resolved: bool
     confidence: float = 0.0
     match_type: str = ResolutionMatchType.UNRESOLVED
-    match: Optional[ResolutionMatch] = None
-    candidates: List[ResolutionMatch] = Field(default_factory=list)
-    disambiguation_notes: Optional[str] = None
+    match: ResolutionMatch | None = None
+    candidates: list[ResolutionMatch] = Field(default_factory=list)
+    disambiguation_notes: str | None = None
 
 
 class CanonicalAssetResolver:
     """In-memory and transactional repository index for canonical drug asset resolution."""
 
     def __init__(self) -> None:
-        self._assets: Dict[UUID, Asset] = {}
-        self._code_index: Dict[str, UUID] = {}  # normalized development code -> asset_id
-        self._generic_name_index: Dict[str, UUID] = {}  # normalized generic name -> asset_id
-        self._former_name_index: Dict[str, UUID] = {}  # normalized former name -> asset_id
-        self._company_code_index: Dict[str, UUID] = {}  # normalized company code -> asset_id
-        self._alias_index: Dict[str, UUID] = {}  # normalized alias -> asset_id
-        self._name_index: Dict[str, UUID] = {}  # normalized preferred name -> asset_id
-        self._token_index: Dict[str, Set[UUID]] = {}  # all normalized identity tokens -> set of asset_ids
-        self._registry_index: Dict[str, UUID] = {}  # external registry IDs (ChEMBL, CAS, etc.) -> asset_id
-        self._audit_events: List[AuditEvent] = []
+        self._assets: dict[UUID, Asset] = {}
+        self._code_index: dict[str, UUID] = {}  # normalized development code -> asset_id
+        self._generic_name_index: dict[str, UUID] = {}  # normalized generic name -> asset_id
+        self._former_name_index: dict[str, UUID] = {}  # normalized former name -> asset_id
+        self._company_code_index: dict[str, UUID] = {}  # normalized company code -> asset_id
+        self._alias_index: dict[str, UUID] = {}  # normalized alias -> asset_id
+        self._name_index: dict[str, UUID] = {}  # normalized preferred name -> asset_id
+        self._token_index: dict[str, set[UUID]] = {}  # all normalized identity tokens -> set of asset_ids
+        self._registry_index: dict[str, UUID] = {}  # external registry IDs (ChEMBL, CAS, etc.) -> asset_id
+        self._audit_events: list[AuditEvent] = []
 
     def register_asset(self, asset: Asset) -> Asset:
         """Register an asset into the resolver index across all multi-dimensional identity tokens."""
@@ -153,7 +149,7 @@ class CanonicalAssetResolver:
             self._token_index[token] = set()
         self._token_index[token].add(asset_id)
 
-    def get_asset(self, asset_id: UUID) -> Optional[Asset]:
+    def get_asset(self, asset_id: UUID) -> Asset | None:
         """Retrieve an asset by ID, following merge pointers if deprecated."""
         asset = self._assets.get(asset_id)
         if asset and asset.is_deprecated and asset.merged_into_asset_id:
@@ -176,8 +172,8 @@ class CanonicalAssetResolver:
     def resolve(
         self,
         query: str,
-        target_hint: Optional[str] = None,
-        company_hint: Optional[str] = None,
+        target_hint: str | None = None,
+        company_hint: str | None = None,
         min_confidence: float = 0.75,
     ) -> ResolutionResult:
         """Resolve a drug query, developmental code, or synonym to a canonical asset with calibrated confidence."""
@@ -337,7 +333,7 @@ class CanonicalAssetResolver:
         close_matches = difflib.get_close_matches(norm_q, list(all_terms.keys()), n=5, cutoff=0.7)
 
         if close_matches:
-            candidate_matches: List[ResolutionMatch] = []
+            candidate_matches: list[ResolutionMatch] = []
             for t in close_matches:
                 asset_id = all_terms[t]
                 asset = self.get_asset(asset_id)
@@ -394,26 +390,26 @@ class CanonicalAssetResolver:
 
     def resolve_multiple(
         self,
-        queries: List[str],
-        target_hint: Optional[str] = None,
-        company_hint: Optional[str] = None,
-    ) -> Dict[str, ResolutionResult]:
+        queries: list[str],
+        target_hint: str | None = None,
+        company_hint: str | None = None,
+    ) -> dict[str, ResolutionResult]:
         """Resolves a list of query names or codes in batch mode."""
         return {q: self.resolve(q, target_hint=target_hint, company_hint=company_hint) for q in queries}
 
     def consolidate_names(
         self,
-        names: List[str],
-        target_hint: Optional[str] = None,
-        company_hint: Optional[str] = None,
-    ) -> Tuple[Optional[Asset], float, Dict[str, ResolutionResult]]:
+        names: list[str],
+        target_hint: str | None = None,
+        company_hint: str | None = None,
+    ) -> tuple[Asset | None, float, dict[str, ResolutionResult]]:
         """Resolves multiple names and confirms whether they all consolidate into a single canonical asset.
 
         Returns (canonical_asset, joint_confidence, per_query_results).
         """
         results = self.resolve_multiple(names, target_hint=target_hint, company_hint=company_hint)
-        resolved_asset_ids: Set[UUID] = set()
-        confidences: List[float] = []
+        resolved_asset_ids: set[UUID] = set()
+        confidences: list[float] = []
 
         for q, res in results.items():
             if res.resolved and res.match:
@@ -430,13 +426,13 @@ class CanonicalAssetResolver:
     def ingest_or_resolve(
         self,
         raw_name: str,
-        development_codes: Optional[List[str]] = None,
-        aliases: Optional[List[str]] = None,
-        target: Optional[str] = None,
-        owner_company: Optional[str] = None,
-        source_ref: Optional[str] = None,
+        development_codes: list[str] | None = None,
+        aliases: list[str] | None = None,
+        target: str | None = None,
+        owner_company: str | None = None,
+        source_ref: str | None = None,
         actor_name: str = "Automated Ingestion Pipeline",
-    ) -> Tuple[Asset, bool, AuditEvent]:
+    ) -> tuple[Asset, bool, AuditEvent]:
         """Ingests a record, resolving against existing assets to prevent duplicate creation.
 
         If a match is found, links any new codes/aliases to the existing asset and returns (asset, False, audit_event).
@@ -446,7 +442,7 @@ class CanonicalAssetResolver:
         aliases = aliases or []
 
         # Check raw_name and all candidate codes
-        resolved_asset: Optional[Asset] = None
+        resolved_asset: Asset | None = None
         for candidate in [raw_name, *development_codes, *aliases]:
             res = self.resolve(candidate, target_hint=target, company_hint=owner_company)
             if res.resolved and res.match and res.match.confidence >= 0.85:
@@ -542,7 +538,7 @@ class CanonicalAssetResolver:
         target_asset_id: UUID,
         rationale: str,
         actor_name: str = "Translational Committee",
-    ) -> Tuple[Asset, AuditEvent]:
+    ) -> tuple[Asset, AuditEvent]:
         """Merge a duplicate or newly reconciled asset into a canonical target asset.
 
         All aliases, development codes, evidence, and outcomes are re-linked, and
@@ -603,7 +599,7 @@ class CanonicalAssetResolver:
         self._audit_events.append(audit_event)
         return target, audit_event
 
-    def get_audit_trail(self, asset_id: Optional[UUID] = None) -> List[AuditEvent]:
+    def get_audit_trail(self, asset_id: UUID | None = None) -> list[AuditEvent]:
         """Retrieve complete audit trail or events filtered by asset."""
         if asset_id is None:
             return list(self._audit_events)

@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
-
 
 # ==============================================================================
 # 1. Knowledge Graph Node & Relationship Types
@@ -55,29 +54,28 @@ class KGRelationshipType(str, Enum):
     GOVERNED_BY_REGULATORY_EVENT = "GOVERNED_BY_REGULATORY_EVENT"
 
     # Canonical 15 directional aliases (Asset -> Entity)
-    ASSET_TO_TARGET = "TARGETS"
-    ASSET_TO_GENE = "INVOLVES_GENE"
-    ASSET_TO_MUTATION = "HARBORS_MUTATION"
-    ASSET_TO_DISEASE = "TREATS_DISEASE"
-    ASSET_TO_BIOMARKER = "STRATIFIED_BY_BIOMARKER"
-    ASSET_TO_PATIENT_POPULATION = "ENROLLS_POPULATION"
-    ASSET_TO_TRIAL = "EVALUATED_IN_TRIAL"
-    ASSET_TO_PUBLICATION = "REPORTED_IN_PUB"
-    ASSET_TO_COMPANY = "DEVELOPED_BY_COMPANY"
-    ASSET_TO_COMPETITOR = "COMPETES_WITH"
-    ASSET_TO_RESISTANCE = "ACQUIRES_RESISTANCE"
-    ASSET_TO_COMBINATION = "OVERCOMES_RESISTANCE_VIA"
-    ASSET_TO_PATENT = "COVERED_BY_PATENT"
-    ASSET_TO_LICENSE = "SUBJECT_TO_LICENSE"
-    ASSET_TO_REGULATORY_EVENT = "GOVERNED_BY_REGULATORY_EVENT"
+    ASSET_TO_TARGET = "TARGETS"  # noqa: PIE796
+    ASSET_TO_GENE = "INVOLVES_GENE"  # noqa: PIE796
+    ASSET_TO_MUTATION = "HARBORS_MUTATION"  # noqa: PIE796
+    ASSET_TO_DISEASE = "TREATS_DISEASE"  # noqa: PIE796
+    ASSET_TO_BIOMARKER = "STRATIFIED_BY_BIOMARKER"  # noqa: PIE796
+    ASSET_TO_PATIENT_POPULATION = "ENROLLS_POPULATION"  # noqa: PIE796
+    ASSET_TO_TRIAL = "EVALUATED_IN_TRIAL"  # noqa: PIE796
+    ASSET_TO_PUBLICATION = "REPORTED_IN_PUB"  # noqa: PIE796
+    ASSET_TO_COMPANY = "DEVELOPED_BY_COMPANY"  # noqa: PIE796
+    ASSET_TO_COMPETITOR = "COMPETES_WITH"  # noqa: PIE796
+    ASSET_TO_RESISTANCE = "ACQUIRES_RESISTANCE"  # noqa: PIE796
+    ASSET_TO_COMBINATION = "OVERCOMES_RESISTANCE_VIA"  # noqa: PIE796
+    ASSET_TO_PATENT = "COVERED_BY_PATENT"  # noqa: PIE796
+    ASSET_TO_LICENSE = "SUBJECT_TO_LICENSE"  # noqa: PIE796
+    ASSET_TO_REGULATORY_EVENT = "GOVERNED_BY_REGULATORY_EVENT"  # noqa: PIE796
 
 
 class MissingEvidenceProvenanceError(ValueError):
     """Raised when an edge or relationship is created without evidence provenance."""
-    pass
 
 
-CANONICAL_ONCOLOGY_RELATIONSHIPS: List[str] = [
+CANONICAL_ONCOLOGY_RELATIONSHIPS: list[str] = [
     "Asset → Target",
     "Asset → Gene",
     "Asset → Mutation",
@@ -95,7 +93,7 @@ CANONICAL_ONCOLOGY_RELATIONSHIPS: List[str] = [
     "Asset → Regulatory Event",
 ]
 
-CANONICAL_RELATIONSHIP_CATEGORY_MAP: Dict[str, KGRelationshipType] = {
+CANONICAL_RELATIONSHIP_CATEGORY_MAP: dict[str, KGRelationshipType] = {
     "target": KGRelationshipType.TARGETS,
     "gene": KGRelationshipType.INVOLVES_GENE,
     "mutation": KGRelationshipType.HARBORS_MUTATION,
@@ -127,11 +125,11 @@ class EdgeEvidenceProvenance(BaseModel):
     evidence_id: UUID = Field(default_factory=uuid4)
     evidence_type: str = "LITERATURE"  # LITERATURE, CLINICAL_TRIAL, REGULATORY_RECORD, PATENT
     source_citation: str
-    source_url: Optional[str] = None
-    source_document_id: Optional[str] = None
+    source_url: str | None = None
+    source_document_id: str | None = None
     polarity: str = "SUPPORTING"  # SUPPORTING, CONTRADICTING, NEUTRAL
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -146,8 +144,8 @@ class KGNode(BaseModel):
     external_id: str
     name: str
     display_label: str
-    properties: Dict[str, Any] = Field(default_factory=dict)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    properties: dict[str, Any] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class KGEdge(BaseModel):
@@ -161,9 +159,9 @@ class KGEdge(BaseModel):
     relationship_type: KGRelationshipType
     target_node_id: UUID
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    properties: Dict[str, Any] = Field(default_factory=dict)
-    evidence_lineage: List[EdgeEvidenceProvenance] = Field(default_factory=list)
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    properties: dict[str, Any] = Field(default_factory=dict)
+    evidence_lineage: list[EdgeEvidenceProvenance] = Field(default_factory=list)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -175,7 +173,7 @@ class GraphNodeSummary(BaseModel):
     node_type: KGNodeType
     name: str
     display_label: str
-    properties: Dict[str, Any] = Field(default_factory=dict)
+    properties: dict[str, Any] = Field(default_factory=dict)
 
 
 class GraphEdgeSummary(BaseModel):
@@ -191,8 +189,8 @@ class GraphEdgeSummary(BaseModel):
 class GraphPathMatch(BaseModel):
     asset_id: UUID
     asset_name: str
-    matched_nodes: List[GraphNodeSummary]
-    evidence_lineage: List[EdgeEvidenceProvenance]
+    matched_nodes: list[GraphNodeSummary]
+    evidence_lineage: list[EdgeEvidenceProvenance]
     explanation: str
 
 
@@ -200,8 +198,8 @@ class OncologyGraphQueryResult(BaseModel):
     question_id: int
     question_text: str
     matched_assets_count: int
-    matches: List[GraphPathMatch]
-    queried_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    matches: list[GraphPathMatch]
+    queried_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class RelationshipProvenanceDetail(BaseModel):
@@ -216,8 +214,8 @@ class RelationshipProvenanceDetail(BaseModel):
     source_node: GraphNodeSummary
     target_node: GraphNodeSummary
     confidence: float
-    properties: Dict[str, Any] = Field(default_factory=dict)
-    evidence_lineage: List[EdgeEvidenceProvenance] = Field(default_factory=list)
+    properties: dict[str, Any] = Field(default_factory=dict)
+    evidence_lineage: list[EdgeEvidenceProvenance] = Field(default_factory=list)
 
 
 class AssetOpportunityGraph(BaseModel):
@@ -230,10 +228,10 @@ class AssetOpportunityGraph(BaseModel):
     asset_id: UUID
     asset_name: str
     total_relationships: int
-    relationships_by_category: Dict[str, List[RelationshipProvenanceDetail]] = Field(default_factory=dict)
-    covered_categories: List[str] = Field(default_factory=list)
+    relationships_by_category: dict[str, list[RelationshipProvenanceDetail]] = Field(default_factory=dict)
+    covered_categories: list[str] = Field(default_factory=list)
     all_relationships_have_provenance: bool = True
-    generated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    generated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class CreateEdgeRequest(BaseModel):
@@ -241,7 +239,7 @@ class CreateEdgeRequest(BaseModel):
     source_node_id: UUID
     relationship_type: KGRelationshipType
     target_node_id: UUID
-    evidence_lineage: List[EdgeEvidenceProvenance] = Field(default_factory=list)
+    evidence_lineage: list[EdgeEvidenceProvenance] = Field(default_factory=list)
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    properties: Dict[str, Any] = Field(default_factory=dict)
+    properties: dict[str, Any] = Field(default_factory=dict)
 

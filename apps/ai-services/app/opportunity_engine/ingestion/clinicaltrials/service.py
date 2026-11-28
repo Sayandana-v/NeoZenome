@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-import time
 from datetime import date
-from typing import Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
 
 from .models import (
     ClinicalTrialRecord,
-    NormalizedClinicalStage,
     TrialResolutionSummary,
     TrialStatusHistory,
 )
@@ -25,17 +22,17 @@ class ClinicalTrialsIngestionService:
     - Idempotent upserts and deduplication
     """
 
-    def __init__(self, resolver: Optional[ClinicalTrialResolver] = None) -> None:
+    def __init__(self, resolver: ClinicalTrialResolver | None = None) -> None:
         self.resolver = resolver or ClinicalTrialResolver()
-        self.trials_by_nct: Dict[str, ClinicalTrialRecord] = {}
-        self.resolutions_by_nct: Dict[str, TrialResolutionSummary] = {}
-        self.history_by_nct: Dict[str, List[TrialStatusHistory]] = {}
+        self.trials_by_nct: dict[str, ClinicalTrialRecord] = {}
+        self.resolutions_by_nct: dict[str, TrialResolutionSummary] = {}
+        self.history_by_nct: dict[str, list[TrialStatusHistory]] = {}
 
     def ingest_trial(
         self,
         trial: ClinicalTrialRecord,
-        as_of_date: Optional[date] = None,
-        why_stopped: Optional[str] = None,
+        as_of_date: date | None = None,
+        why_stopped: str | None = None,
     ) -> ClinicalTrialRecord:
         """
         Ingests or updates a clinical trial record, normalizes stage,
@@ -79,17 +76,17 @@ class ClinicalTrialsIngestionService:
 
         return trial
 
-    def get_trial(self, nct_id: str) -> Optional[ClinicalTrialRecord]:
+    def get_trial(self, nct_id: str) -> ClinicalTrialRecord | None:
         return self.trials_by_nct.get(nct_id.strip().upper())
 
-    def get_resolutions(self, nct_id: str) -> Optional[TrialResolutionSummary]:
+    def get_resolutions(self, nct_id: str) -> TrialResolutionSummary | None:
         return self.resolutions_by_nct.get(nct_id.strip().upper())
 
-    def get_status_history(self, nct_id: str) -> List[TrialStatusHistory]:
+    def get_status_history(self, nct_id: str) -> list[TrialStatusHistory]:
         """Returns the full chronological history of trial status transitions."""
         return list(self.history_by_nct.get(nct_id.strip().upper(), []))
 
-    def get_trial_results(self, nct_id: str) -> Dict[str, Any]:
+    def get_trial_results(self, nct_id: str) -> dict[str, Any]:
         """Retrieves outcomes, results summary, and adverse events for a trial."""
         trial = self.get_trial(nct_id)
         if not trial:
@@ -105,9 +102,9 @@ class ClinicalTrialsIngestionService:
 
     def batch_ingest_trials(
         self,
-        trials: List[ClinicalTrialRecord],
-        as_of_date: Optional[date] = None,
-    ) -> List[ClinicalTrialRecord]:
+        trials: list[ClinicalTrialRecord],
+        as_of_date: date | None = None,
+    ) -> list[ClinicalTrialRecord]:
         """Batch ingests clinical trial records."""
         return [self.ingest_trial(trial, as_of_date=as_of_date) for trial in trials]
 
@@ -115,7 +112,7 @@ class ClinicalTrialsIngestionService:
         self,
         nct_id: str,
         cutoff_date: date,
-    ) -> Optional[TrialStatusHistory]:
+    ) -> TrialStatusHistory | None:
         """
         Reconstructs the trial's exact status and normalized stage as it existed
         on cutoff_date, enforcing zero information leakage.

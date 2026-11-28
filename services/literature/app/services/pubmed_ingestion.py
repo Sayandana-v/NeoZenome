@@ -3,8 +3,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 import jwt
 
@@ -55,7 +56,7 @@ class PubMedIngestionProcessor:
             for key in ("sub", "user_id", "userId", "organization_id", "organizationId", "roles", "permissions", "iss", "aud")
             if key in auth_context
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         claims["iat"] = now
         claims["exp"] = now + timedelta(minutes=5)
         return jwt.encode(claims, self.settings.jwt_secret, algorithm="HS256")
@@ -144,7 +145,7 @@ class PubMedIngestionProcessor:
                     **record,
                     "entities": entities,
                 })
-                retrieved_at = datetime.now(timezone.utc)
+                retrieved_at = datetime.now(UTC)
                 paper_id = await self.database.upsert_pubmed_paper(
                     record,
                     organization_id=job.organization_id,

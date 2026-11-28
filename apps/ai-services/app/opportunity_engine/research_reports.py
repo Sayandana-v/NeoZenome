@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import date
 from typing import Any, Literal
@@ -40,6 +41,14 @@ class EvidenceCitation(BaseModel):
     excerpt: str | None = None
     polarity: str | None = None
     publication_date: date | None = None
+
+    # Evidence verification and provenance metadata
+    is_verified: bool | None = None
+    confidence: float | None = None
+    epistemic_class: str | None = None
+    provenance: dict[str, Any] | None = None
+    snapshot_exclusion_reason: str | None = None
+    snapshot_status: str | None = None
 
 
 class ResearchClaim(BaseModel):
@@ -116,11 +125,13 @@ class AssetDecisionReport(BaseModel):
     citations: list[EvidenceCitation]
 
 
+
 class ResearchLLM:
-    """OpenAI-compatible provider adapter; credentials stay server-side."""
+    """OpenAI-compatible provider adapter with bounded retry handling."""
 
     async def complete(self, question: str, context: dict[str, Any]) -> Any:
         settings = get_settings()
+
         if not settings.research_llm_base_url or not settings.research_llm_model:
             raise HTTPException(
                 status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -128,11 +139,16 @@ class ResearchLLM:
             )
 
         endpoint = urljoin(
-            settings.research_llm_base_url.rstrip("/") + "/", "chat/completions"
+            settings.research_llm_base_url.rstrip("/") + "/",
+            "chat/completions",
         )
+
         headers = {"content-type": "application/json"}
         if settings.research_llm_api_key:
-            headers["authorization"] = f"Bearer {settings.research_llm_api_key}"
+            headers["authorization"] = (
+                f"Bearer {settings.research_llm_api_key}"
+            )
+
         payload = {
             "model": settings.research_llm_model,
             "temperature": 0,
@@ -166,18 +182,67 @@ class ResearchLLM:
                 },
             ],
         }
-        try:
-            async with httpx.AsyncClient(
-                timeout=settings.research_llm_timeout_seconds
-            ) as client:
-                response = await client.post(endpoint, headers=headers, json=payload)
+
+        retryable_statuses = {429, 500, 502, 503, 504}
+        last_error = None
+
+        for attempt in range(3):
+            try:
+                async with httpx.AsyncClient(
+                    timeout=settings.research_llm_timeout_seconds
+                ) as client:
+                    response = await client.post(
+                        endpoint,
+                        headers=headers,
+                        json=payload,
+                    )
+
+                if response.status_code in retryable_statuses:
+                    last_error = (
+                        f"HTTP {response.status_code}: "
+                        f"{response.text[:1000]}"
+                    )
+                    print(
+                        f"Research Copilot provider attempt "
+                        f"{attempt + 1}/3 failed: {last_error}",
+                        flush=True,
+                    )
+                    if attempt < 2:
+                        await asyncio.sleep(2 ** attempt)
+                        continue
+
+                    raise HTTPException(
+                        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                        detail=(
+                            "Research Copilot provider is temporarily unavailable "
+                            "after 3 attempts. Please try again later."
+                        ),
+                    )
+
                 response.raise_for_status()
                 body = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY,
-                detail="Research Copilot provider request failed.",
-            ) from exc
+                break
+
+            except HTTPException:
+                raise
+            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+                last_error = type(exc).__name__
+                if attempt < 2:
+                    await asyncio.sleep(2 ** attempt)
+                    continue
+
+                raise HTTPException(
+                    status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+                    detail=(
+                        "Research Copilot provider timed out after 3 attempts. "
+                        "Please try again later."
+                    ),
+                ) from exc
+            except (httpx.HTTPStatusError, ValueError) as exc:
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail="Research Copilot provider returned an invalid response.",
+                ) from exc
 
         try:
             content = body["choices"][0]["message"]["content"]
@@ -191,17 +256,51 @@ class ResearchLLM:
             ) from exc
 
 
+
 def get_research_llm() -> ResearchLLM:
     return ResearchLLM()
 
+def _citation_metadata(value: Any, source_type: str) -> dict[str, Any]:
+    if isinstance(value, dict):
+        get_value = value.get
+    else:
+        get_value = lambda name, default=None: getattr(value, name, default)
 
+    is_verified = get_value("is_verified")
+    confidence = get_value("confidence")
+    epistemic_class = _enum_text(get_value("epistemic_class"))
+    provenance = get_value("provenance")
+
+    if not isinstance(is_verified, bool):
+        is_verified = None
+
+    if isinstance(confidence, bool) or not isinstance(confidence, (int, float)):
+        confidence = None
+
+    if not isinstance(provenance, dict):
+        provenance = None
+
+    snapshot_status = _enum_text(get_value("snapshot_status"))
+
+    if snapshot_status is None and source_type.endswith("_excluded_from_snapshot"):
+        snapshot_status = "EXCLUDED"
+
+    return {
+        "is_verified": is_verified,
+        "confidence": confidence,
+        "epistemic_class": epistemic_class,
+        "snapshot_status": snapshot_status,
+        "provenance": provenance,
+    }
 def _to_citation(value: Any) -> EvidenceCitation | None:
     if isinstance(value, StoredEvidence):
         citation = value.citation
+        source_type = _enum_text(value.source_type) or "internal"
+
         return EvidenceCitation(
             evidence_id=str(value.id),
             source_reference=value.source_id or value.source_ref or str(value.id),
-            source_type=_enum_text(value.source_type) or "internal",
+            source_type=source_type,
             title=value.title,
             citation=(
                 citation.formatted_citation
@@ -212,53 +311,72 @@ def _to_citation(value: Any) -> EvidenceCitation | None:
             excerpt=value.excerpt or None,
             polarity=_enum_text(value.polarity),
             publication_date=value.publication_date,
+            **_citation_metadata(value, source_type),
         )
+
     if isinstance(value, dict):
         evidence_id = value.get("id") or value.get("evidence_id")
         source_reference = value.get("source_ref") or value.get("source_reference")
         title = value.get("title")
+
         if not all(isinstance(item, str) and item for item in (evidence_id, title)):
             return None
+
+        source_type = str(value.get("source_type") or "internal")
+
         return EvidenceCitation(
             evidence_id=evidence_id,
             source_reference=source_reference or evidence_id,
-            source_type=str(value.get("source_type") or "internal"),
+            source_type=source_type,
             title=title,
             citation=value.get("citation"),
             url=value.get("url"),
             excerpt=value.get("excerpt"),
             polarity=str(value.get("polarity")) if value.get("polarity") else None,
             publication_date=value.get("publication_date"),
+            **_citation_metadata(value, source_type),
         )
+
     if hasattr(value, "id") and hasattr(value, "source_ref"):
+        source_type = _enum_text(value.source_type) or "internal"
+
         return EvidenceCitation(
             evidence_id=str(value.id),
             source_reference=str(value.source_ref or value.id),
-            source_type=_enum_text(value.source_type) or "internal",
+            source_type=source_type,
             title=str(value.title),
             citation=getattr(value, "citation", None),
             url=getattr(value, "url", None),
             excerpt=getattr(value, "excerpt", None),
             polarity=_enum_text(value.polarity),
             publication_date=getattr(value, "as_of_date", None),
+            **_citation_metadata(value, source_type),
         )
+
     evidence_id = getattr(value, "evidence_id", None)
     title = getattr(value, "title", None)
     source_reference = getattr(value, "source_reference", None)
+
     if isinstance(evidence_id, str) and (
         isinstance(title, str) or isinstance(source_reference, str)
     ):
+        source_type = (
+            _enum_text(getattr(value, "source_type", None)) or "internal"
+        )
+
         return EvidenceCitation(
             evidence_id=evidence_id,
             source_reference=source_reference or evidence_id,
-            source_type=_enum_text(getattr(value, "source_type", None)) or "internal",
+            source_type=source_type,
             title=title or source_reference or evidence_id,
             citation=getattr(value, "citation", None),
             url=getattr(value, "url", None),
             excerpt=getattr(value, "excerpt", None),
             polarity=_enum_text(getattr(value, "polarity", None)),
             publication_date=getattr(value, "publication_date", None),
+            **_citation_metadata(value, source_type),
         )
+
     return None
 
 

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from math import isnan
 from typing import Any
 
 MODE_CONFIG = {
@@ -40,7 +41,7 @@ def _safe_float(value: Any, context: str) -> float:
         result = float(value)
     except (TypeError, ValueError) as exc:  # pragma: no cover - defensive validation
         raise ExpertBenchmarkError(f"{context} must be numeric") from exc
-    if result != result:
+    if isnan(result):
         raise ExpertBenchmarkError(f"{context} must not be NaN")
     return result
 
@@ -138,15 +139,14 @@ def evaluate_expert_benchmark(records: Sequence[Mapping[str, Any]]) -> dict[str,
             raise ExpertBenchmarkError(f"records[{index}].ground_truth must be 0 or 1")
 
         normalized_record = {"ground_truth": label}
-        for mode, config in MODE_CONFIG.items():
+        for config in MODE_CONFIG.values():
             for field_name in (config["decision"], config["confidence"], config["time"], config["evidence"]):
                 if field_name in record_map:
                     normalized_record[field_name] = record_map[field_name]
         normalized_records.append(normalized_record)
 
-    mode_metrics = {mode: _summarize_mode(normalized_records, mode) for mode in MODE_CONFIG.keys()}
+    mode_metrics = {mode: _summarize_mode(normalized_records, mode) for mode in MODE_CONFIG}
     expert = mode_metrics["expert_only"]
-    ai = mode_metrics["ai_only"]
     combo = mode_metrics["expert_plus_ai"]
 
     material_improvement = (
@@ -157,7 +157,7 @@ def evaluate_expert_benchmark(records: Sequence[Mapping[str, Any]]) -> dict[str,
 
     status = "ready_for_expert_benchmark"
     if not any(
-        mode_metrics[mode]["decision_accuracy"] > 0.0 for mode in MODE_CONFIG.keys()
+        mode_metrics[mode]["decision_accuracy"] > 0.0 for mode in MODE_CONFIG
     ):
         status = "documentation_limited"
 

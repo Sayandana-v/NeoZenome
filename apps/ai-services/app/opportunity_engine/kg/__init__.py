@@ -16,7 +16,6 @@ from .models import (
 )
 
 __all__ = [
-    "OncologyKnowledgeGraphEngine",
     "CANONICAL_ONCOLOGY_RELATIONSHIPS",
     "CANONICAL_RELATIONSHIP_CATEGORY_MAP",
     "AssetOpportunityGraph",
@@ -29,6 +28,7 @@ __all__ = [
     "KGRelationshipType",
     "MissingEvidenceProvenanceError",
     "OncologyGraphQueryResult",
+    "OncologyKnowledgeGraphEngine",
     "RelationshipProvenanceDetail",
 ]
 

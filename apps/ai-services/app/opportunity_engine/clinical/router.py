@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query
 
 from .engine import ClinicalDevelopmentIntelligenceEngine
 from .models import (
@@ -23,8 +22,8 @@ def get_clinical_engine() -> ClinicalDevelopmentIntelligenceEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[ClinicalDevelopmentProfile])
-def list_benchmark_clinical_profiles() -> List[ClinicalDevelopmentProfile]:
+@router.get("/benchmarks", response_model=list[ClinicalDevelopmentProfile])
+def list_benchmark_clinical_profiles() -> list[ClinicalDevelopmentProfile]:
     """
     Returns clinical development profiles for all canonical benchmark assets
     (Tucatinib, Zongertinib, Poziotinib, Neratinib, and OX-HER2-01).
@@ -90,8 +89,8 @@ def evaluate_asset_clinical(req: EvaluateAssetClinicalRequest) -> EvaluateAssetC
     return EvaluateAssetClinicalResponse(profile=profile)
 
 
-@router.get("/outcomes/{asset_id}", response_model=List[ObservedClinicalOutcome])
-def get_observed_outcomes(asset_id: str) -> List[ObservedClinicalOutcome]:
+@router.get("/outcomes/{asset_id}", response_model=list[ObservedClinicalOutcome])
+def get_observed_outcomes(asset_id: str) -> list[ObservedClinicalOutcome]:
     """
     Retrieves the observed clinical outcomes (empirical facts) for an asset.
     """

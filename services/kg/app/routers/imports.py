@@ -1,5 +1,6 @@
-from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, status
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+
 from app.core.canonical_security import CanonicalPrincipal, get_canonical_principal
 from app.schemas.imports import ImportJSONRequest, ImportResponse
 from app.services.import_service import ImportService
@@ -13,17 +14,17 @@ async def import_json(req: ImportJSONRequest, principal: CanonicalPrincipal = De
     try:
         return await ImportService.import_json(req, principal)
     except Exception as e:
-        logger.error(f"Bulk JSON import failed: {str(e)}", exc_info=True)
+        logger.exception("Bulk JSON import failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Bulk JSON import failed: {str(e)}"
+            detail=f"Bulk JSON import failed: {e!s}"
         )
 
 @router.post("/csv", response_model=ImportResponse, status_code=status.HTTP_201_CREATED)
 async def import_csv(
-    nodes_file: Optional[UploadFile] = File(None),
-    relationships_file: Optional[UploadFile] = File(None),
-    description: Optional[str] = Form(None),
+    nodes_file: UploadFile | None = File(None),
+    relationships_file: UploadFile | None = File(None),
+    description: str | None = Form(None),
     principal: CanonicalPrincipal = Depends(get_canonical_principal)
 ):
     if not nodes_file and not relationships_file:
@@ -48,8 +49,8 @@ async def import_csv(
             principal=principal
         )
     except Exception as e:
-        logger.error(f"Bulk CSV import failed: {str(e)}", exc_info=True)
+        logger.exception("Bulk CSV import failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Bulk CSV import failed: {str(e)}"
+            detail=f"Bulk CSV import failed: {e!s}"
         )

@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -32,40 +32,40 @@ class InterventionItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     intervention_type: str = "DRUG"
     name: str
-    description: Optional[str] = None
+    description: str | None = None
 
 
 class ArmItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     arm_label: str
     arm_type: str = "EXPERIMENTAL"
-    intervention_names: List[str] = Field(default_factory=list)
+    intervention_names: list[str] = Field(default_factory=list)
 
 
 class EndpointItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     endpoint_title: str
     endpoint_type: str = "PRIMARY"
-    time_frame: Optional[str] = None
-    description: Optional[str] = None
+    time_frame: str | None = None
+    description: str | None = None
 
 
 class TrialOutcomeItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     endpoint_name: str
     metric: str  # ORR, mPFS, mOS, DCR
-    value: Optional[float] = None
-    unit: Optional[str] = None
-    confidence_interval: Optional[str] = None
+    value: float | None = None
+    unit: str | None = None
+    confidence_interval: str | None = None
 
 
 class AdverseEventItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     term: str
-    grade: Optional[str] = "Grade 3+"
-    affected_count: Optional[int] = None
-    total_evaluated: Optional[int] = None
-    frequency_pct: Optional[float] = None
+    grade: str | None = "Grade 3+"
+    affected_count: int | None = None
+    total_evaluated: int | None = None
+    frequency_pct: float | None = None
     is_serious: bool = False
 
 
@@ -83,11 +83,11 @@ class TrialStatusHistory(BaseModel):
     as_of_date: date
     overall_status: str
     normalized_stage: NormalizedClinicalStage
-    why_stopped: Optional[str] = None
-    enrollment: Optional[int] = None
+    why_stopped: str | None = None
+    enrollment: int | None = None
     results_posted: bool = False
     change_summary: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -105,34 +105,34 @@ class ClinicalTrialRecord(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     nct_id: str
     study_title: str
-    official_title: Optional[str] = None
+    official_title: str | None = None
     sponsor: str
-    collaborators: List[str] = Field(default_factory=list)
+    collaborators: list[str] = Field(default_factory=list)
     phase_raw: str
     normalized_stage: NormalizedClinicalStage = NormalizedClinicalStage.PHASE_I
     status: str
-    enrollment: Optional[int] = None
-    interventions: List[InterventionItem] = Field(default_factory=list)
-    arms: List[ArmItem] = Field(default_factory=list)
-    conditions: List[str] = Field(default_factory=list)
-    biomarkers: List[str] = Field(default_factory=list)
+    enrollment: int | None = None
+    interventions: list[InterventionItem] = Field(default_factory=list)
+    arms: list[ArmItem] = Field(default_factory=list)
+    conditions: list[str] = Field(default_factory=list)
+    biomarkers: list[str] = Field(default_factory=list)
     population: str = ""
-    eligibility: Dict[str, Any] = Field(default_factory=dict)
-    endpoints: List[EndpointItem] = Field(default_factory=list)
-    outcomes: List[TrialOutcomeItem] = Field(default_factory=list)
-    results: Optional[Dict[str, Any]] = None
-    adverse_events: List[AdverseEventItem] = Field(default_factory=list)
-    termination_reason: Optional[str] = None
-    termination: Optional[str] = None
-    why_stopped: Optional[str] = None
-    withdrawal_reason: Optional[str] = None
-    publication_links: List[str] = Field(default_factory=list)
-    start_date: Optional[date] = None
-    primary_completion_date: Optional[date] = None
-    results_first_posted_date: Optional[date] = None
-    status_history: List[TrialStatusHistory] = Field(default_factory=list)
+    eligibility: dict[str, Any] = Field(default_factory=dict)
+    endpoints: list[EndpointItem] = Field(default_factory=list)
+    outcomes: list[TrialOutcomeItem] = Field(default_factory=list)
+    results: dict[str, Any] | None = None
+    adverse_events: list[AdverseEventItem] = Field(default_factory=list)
+    termination_reason: str | None = None
+    termination: str | None = None
+    why_stopped: str | None = None
+    withdrawal_reason: str | None = None
+    publication_links: list[str] = Field(default_factory=list)
+    start_date: date | None = None
+    primary_completion_date: date | None = None
+    results_first_posted_date: date | None = None
+    status_history: list[TrialStatusHistory] = Field(default_factory=list)
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     def compute_content_hash(self) -> str:
         hasher = hashlib.sha256()
@@ -176,9 +176,9 @@ class TrialIndicationMapping(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     nct_id: str
-    indication_id: Optional[UUID] = None
+    indication_id: UUID | None = None
     condition_name: str
-    cancer_subtype: Optional[str] = None
+    cancer_subtype: str | None = None
     confidence: float = 0.95
 
 
@@ -186,9 +186,9 @@ class TrialBiomarkerMapping(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     nct_id: str
-    biomarker_id: Optional[UUID] = None
+    biomarker_id: UUID | None = None
     biomarker_text: str
-    gene_symbol: Optional[str] = None
+    gene_symbol: str | None = None
     inclusion_status: str = "REQUIRED"
 
 
@@ -196,7 +196,7 @@ class TrialCompanyMapping(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     nct_id: str
-    company_id: Optional[UUID] = None
+    company_id: UUID | None = None
     company_name: str
     role: str = "LEAD_SPONSOR"
 
@@ -204,7 +204,7 @@ class TrialCompanyMapping(BaseModel):
 class TrialResolutionSummary(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     nct_id: str
-    assets: List[TrialAssetMapping] = Field(default_factory=list)
-    indications: List[TrialIndicationMapping] = Field(default_factory=list)
-    biomarkers: List[TrialBiomarkerMapping] = Field(default_factory=list)
-    companies: List[TrialCompanyMapping] = Field(default_factory=list)
+    assets: list[TrialAssetMapping] = Field(default_factory=list)
+    indications: list[TrialIndicationMapping] = Field(default_factory=list)
+    biomarkers: list[TrialBiomarkerMapping] = Field(default_factory=list)
+    companies: list[TrialCompanyMapping] = Field(default_factory=list)

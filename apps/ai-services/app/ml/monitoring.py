@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Literal, Protocol
 from uuid import uuid4
 
@@ -157,7 +157,7 @@ class DriftDetectionEngine:
             alert_triggered = False
             recommendation = "Compared distributions are stable within configured PSI thresholds."
 
-        today = datetime.now(timezone.utc).date()
+        today = datetime.now(UTC).date()
         start_date = window_start or today
         end_date = window_end or today
         return DriftReport(

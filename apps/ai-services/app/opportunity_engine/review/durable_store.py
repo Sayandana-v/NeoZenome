@@ -4,9 +4,8 @@ import asyncio
 import hashlib
 import json
 from contextlib import asynccontextmanager
-from datetime import datetime
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import UUID
 
 import asyncpg
 
@@ -19,6 +18,7 @@ class DurableReviewStore:
     def __init__(self) -> None:
         self.pool: asyncpg.Pool | None = None
         self._initialized = False
+        self._loop: asyncio.AbstractEventLoop | None = None
 
     async def _ensure_initialized(self) -> None:
         if self._initialized:
@@ -37,6 +37,7 @@ class DurableReviewStore:
             raise RuntimeError(f"Failed to connect to KG canonical database: {e}") from e
 
     async def initialize(self) -> None:
+        self._loop = asyncio.get_running_loop()
         await self._ensure_initialized()
 
     @asynccontextmanager
@@ -44,19 +45,19 @@ class DurableReviewStore:
         await self._ensure_initialized()
         if self.pool is None:
             raise RuntimeError("DurableReviewStore not initialized")
-        async with self.pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.canonical_organization_id', $1, true)",
-                    str(organization_id) if organization_id else "",
-                )
-                yield connection
+        async with self.pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.canonical_organization_id', $1, true)",
+                str(organization_id) if organization_id else "",
+            )
+            yield connection
 
     async def close(self) -> None:
         if self.pool is not None:
             await self.pool.close()
             self.pool = None
             self._initialized = False
+            self._loop = None
 
     @staticmethod
     def _review_hash(
@@ -262,54 +263,46 @@ class DurableReviewStore:
         previous_review_id: str | None = None,
     ) -> dict[str, Any] | None:
         """Synchronous wrapper for create_review. Returns None on failure to allow fallback."""
+       
+        if self._loop is None or self._loop.is_closed():
+            return None
+
         try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # If we're in an async context, create a task
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(
-                        asyncio.run,
-                        self.create_review(
-                            reviewed_object_type=reviewed_object_type,
-                            reviewed_object_id=reviewed_object_id,
-                            review_action=review_action,
-                            review_status=review_status,
-                            rationale=rationale,
-                            original_ai_value=original_ai_value,
-                            human_decision=human_decision,
-                            original_value=original_value,
-                            corrected_value=corrected_value,
-                            reviewer_user_id=reviewer_user_id,
-                            tenant_id=tenant_id,
-                            model_version=model_version,
-                            evidence_version=evidence_version,
-                            decision_version=decision_version,
-                            source_provenance=source_provenance,
-                            previous_review_id=previous_review_id,
-                        )
-                    )
-                    return future.result(timeout=5.0)
-            else:
-                return asyncio.run(self.create_review(
-                    reviewed_object_type=reviewed_object_type,
-                    reviewed_object_id=reviewed_object_id,
-                    review_action=review_action,
-                    review_status=review_status,
-                    rationale=rationale,
-                    original_ai_value=original_ai_value,
-                    human_decision=human_decision,
-                    original_value=original_value,
-                    corrected_value=corrected_value,
-                    reviewer_user_id=reviewer_user_id,
-                    tenant_id=tenant_id,
-                    model_version=model_version,
-                    evidence_version=evidence_version,
-                    decision_version=decision_version,
-                    source_provenance=source_provenance,
-                    previous_review_id=previous_review_id,
-                ))
+            current_loop = asyncio.get_running_loop()
+        except RuntimeError:
+            current_loop = None
+
+        # A synchronous caller must not block the event loop
+        # that owns the PostgreSQL connection pool.
+        if current_loop is self._loop:
+            return None
+
+        future = asyncio.run_coroutine_threadsafe(
+            self.create_review(
+                reviewed_object_type=reviewed_object_type,
+                reviewed_object_id=reviewed_object_id,
+                review_action=review_action,
+                review_status=review_status,
+                rationale=rationale,
+                original_ai_value=original_ai_value,
+                human_decision=human_decision,
+                original_value=original_value,
+                corrected_value=corrected_value,
+                reviewer_user_id=reviewer_user_id,
+                tenant_id=tenant_id,
+                model_version=model_version,
+                evidence_version=evidence_version,
+                decision_version=decision_version,
+                source_provenance=source_provenance,
+                previous_review_id=previous_review_id,
+            ),
+            self._loop,
+        )
+
+        try:
+            return future.result(timeout=10.0)
         except Exception:
+            future.cancel()
             return None
 
 

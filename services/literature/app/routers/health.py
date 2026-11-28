@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 import asyncpg
@@ -14,11 +14,11 @@ from app.parsing import parser_metrics
 
 settings = get_settings()
 router = APIRouter(tags=["Health"])
-service_start_time = datetime.now(timezone.utc)
+service_start_time = datetime.now(UTC)
 
 
 def _uptime_seconds() -> int:
-    return int((datetime.now(timezone.utc) - service_start_time).total_seconds())
+    return int((datetime.now(UTC) - service_start_time).total_seconds())
 
 
 async def _db_ready() -> tuple[bool, str]:

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import logging
 import math
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
-from uuid import UUID, uuid4
+from datetime import UTC, date, datetime
+from typing import Any
+from uuid import UUID
 
 from app.opportunity_engine.intelligence import (
     EpistemicClass,
@@ -65,15 +65,15 @@ class BiologyIntelligenceEngine:
     """
 
     def __init__(self) -> None:
-        self._canonical_observations: Dict[str, List[RawBiologicalObservation]] = (
+        self._canonical_observations: dict[str, list[RawBiologicalObservation]] = (
             self._load_canonical_benchmark_observations()
         )
 
     def evaluate_asset(
         self,
         asset_id: str,
-        asset_name: Optional[str] = None,
-        custom_observations: Optional[List[RawBiologicalObservation]] = None,
+        asset_name: str | None = None,
+        custom_observations: list[RawBiologicalObservation] | None = None,
     ) -> BiologyIntelligenceProfile:
         """
         Evaluates an asset by aggregating raw biological observations,
@@ -88,20 +88,24 @@ class BiologyIntelligenceEngine:
         if not obs_list and asset_id in self._canonical_observations:
             obs_list = self._canonical_observations[asset_id]
 
-        # 2. Evaluate all 12 dimensions
-        dimension_evals: Dict[str, DimensionEvaluation] = {}
+        # Keep every raw observation visible for audit, but never let an explicitly
+        # zero-confidence observation contribute to a score or verified dimension.
+        score_observations = [o for o in obs_list if o.confidence > 0.0]
+
+        # 2. Evaluate all 12 dimensions using admissible observations only.
+        dimension_evals: dict[str, DimensionEvaluation] = {}
         for dim in EvaluationDimension:
-            dimension_evals[dim.value] = self._evaluate_dimension(dim, obs_list)
+            dimension_evals[dim.value] = self._evaluate_dimension(dim, score_observations)
 
-        # 3. Compute 6 canonical scores with explicit mathematical lineage
-        unknowns: List[str] = []
+        # 3. Compute 6 canonical scores with explicit mathematical lineage.
+        unknowns: list[str] = []
 
-        potency_score, pot_lineage = self._derive_potency_score(obs_list)
-        selectivity_score, sel_lineage = self._derive_selectivity_score(obs_list)
-        biomarker_score, bio_lineage = self._derive_biomarker_score(obs_list)
-        mech_confidence, mech_lineage = self._derive_mechanistic_confidence(obs_list)
-        bio_validation_score, val_lineage = self._derive_biology_validation_score(obs_list)
-        trans_readiness, trans_lineage = self._derive_translational_readiness(obs_list)
+        potency_score, pot_lineage = self._derive_potency_score(score_observations)
+        selectivity_score, sel_lineage = self._derive_selectivity_score(score_observations)
+        biomarker_score, bio_lineage = self._derive_biomarker_score(score_observations)
+        mech_confidence, mech_lineage = self._derive_mechanistic_confidence(score_observations)
+        bio_validation_score, val_lineage = self._derive_biology_validation_score(score_observations)
+        trans_readiness, trans_lineage = self._derive_translational_readiness(score_observations)
 
         lineages = {
             "potency_score": pot_lineage,
@@ -148,7 +152,7 @@ class BiologyIntelligenceEngine:
             lineages=lineages,
             overall_confidence=overall_confidence,
             unknowns=unknowns,
-            evaluated_at=datetime.now(timezone.utc),
+            evaluated_at=datetime.now(UTC),
         )
 
     def get_benchmark_profile(self, asset_id: str) -> BiologyIntelligenceProfile:
@@ -162,7 +166,7 @@ class BiologyIntelligenceEngine:
         }
         return self.evaluate_asset(asset_id, asset_name=name_map.get(asset_id, asset_id))
 
-    def list_benchmark_profiles(self) -> List[BiologyIntelligenceProfile]:
+    def list_benchmark_profiles(self) -> list[BiologyIntelligenceProfile]:
         """Returns evaluated profiles for all 5 canonical benchmark assets."""
         return [
             self.get_benchmark_profile("zongertinib"),
@@ -172,7 +176,7 @@ class BiologyIntelligenceEngine:
             self.get_benchmark_profile("ox-her2-01"),
         ]
 
-    def get_raw_observations_for_asset(self, asset_id: str) -> List[RawBiologicalObservation]:
+    def get_raw_observations_for_asset(self, asset_id: str) -> list[RawBiologicalObservation]:
         """Returns all raw biological observations for an asset."""
         return list(self._canonical_observations.get(asset_id, []))
 
@@ -181,9 +185,9 @@ class BiologyIntelligenceEngine:
         asset_id: str,
         prediction_cutoff: date,
         *,
-        tenant_id: Optional[str] = None,
-        asset_name: Optional[str] = None,
-        custom_observations: Optional[List[RawBiologicalObservation]] = None,
+        tenant_id: str | None = None,
+        asset_name: str | None = None,
+        custom_observations: list[RawBiologicalObservation] | None = None,
         feature_store: Any | None = None,
         model_registry: Any | None = None,
         knowledge_graph: Any | None = None,
@@ -259,12 +263,13 @@ class BiologyIntelligenceEngine:
             knowledge_graph=knowledge_graph,
         )
 
-        _, potency_lineage = self._derive_potency_score(admissible)
-        _, selectivity_lineage = self._derive_selectivity_score(admissible)
-        _, biomarker_lineage = self._derive_biomarker_score(admissible)
-        _, mechanism_lineage = self._derive_mechanistic_confidence(admissible)
-        _, validation_lineage = self._derive_biology_validation_score(admissible)
-        _, translational_lineage = self._derive_translational_readiness(admissible)
+        score_admissible = [item for item in admissible if item.confidence > 0.0]
+        _, potency_lineage = self._derive_potency_score(score_admissible)
+        _, selectivity_lineage = self._derive_selectivity_score(score_admissible)
+        _, biomarker_lineage = self._derive_biomarker_score(score_admissible)
+        _, mechanism_lineage = self._derive_mechanistic_confidence(score_admissible)
+        _, validation_lineage = self._derive_biology_validation_score(score_admissible)
+        _, translational_lineage = self._derive_translational_readiness(score_admissible)
         lineage_by_output = {
             "biology_validation": validation_lineage,
             "potency": potency_lineage,
@@ -399,7 +404,7 @@ class BiologyIntelligenceEngine:
     def _evaluate_dimension(
         self,
         dimension: EvaluationDimension,
-        observations: List[RawBiologicalObservation],
+        observations: list[RawBiologicalObservation],
     ) -> DimensionEvaluation:
         """Evaluates one of the 12 biological dimensions against raw observations."""
         type_mapping = {
@@ -461,8 +466,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_potency_score(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Potency Score (0 - 100) strictly from empirical IC50 values.
         Formula:
@@ -472,9 +477,9 @@ class BiologyIntelligenceEngine:
         enz_obs = next((o for o in observations if o.observation_type == BiologyObservationType.IC50_BIOCHEMICAL), None)
         cell_obs = next((o for o in observations if o.observation_type == BiologyObservationType.IC50_CELLULAR), None)
 
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         if not enz_obs and not cell_obs:
             return 0.0, ScoreFormulaLineage(
@@ -523,8 +528,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_selectivity_score(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Selectivity Score (0 - 100) strictly from fold selectivity ratios
         and off-target kinome promiscuity hit rate.
@@ -551,8 +556,8 @@ class BiologyIntelligenceEngine:
         base_score = max(0.0, min(100.0, base_score))
 
         used_ids = [ratio_obs.id]
-        inputs: Dict[str, Any] = {"fold_selectivity_ratio": ratio_obs.normalized_value}
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {"fold_selectivity_ratio": ratio_obs.normalized_value}
+        gaps: list[str] = []
 
         penalty = 0.0
         if off_obs:
@@ -578,8 +583,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_biomarker_score(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Biomarker Score (0 - 100) based on mutational specificity,
         genomic dependency shift, and companion diagnostic assay feasibility.
@@ -599,9 +604,9 @@ class BiologyIntelligenceEngine:
             )
 
         score = 0.0
-        inputs: Dict[str, Any] = {}
-        used_ids: List[UUID] = []
-        gaps: List[str] = []
+        inputs: dict[str, Any] = {}
+        used_ids: list[UUID] = []
+        gaps: list[str] = []
 
         has_defined_genomic_driver = False
         has_companion_diagnostic = False
@@ -664,8 +669,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_mechanistic_confidence(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Mechanistic Confidence (0.0 - 1.0) strictly from:
         - On-target engagement (CETSA Delta Tm >= 2.0 C or phospho-IC50 <= 20 nM): +0.35
@@ -677,9 +682,9 @@ class BiologyIntelligenceEngine:
         ratio_obs = next((o for o in observations if o.observation_type == BiologyObservationType.SELECTIVITY_RATIO), None)
 
         score = 0.0
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         if target_eng:
             used_ids.append(target_eng.id)
@@ -720,8 +725,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_biology_validation_score(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Biology Validation Score (0 - 100) from:
         - Genetic dependency (CRISPR DepMap Chronos <= -0.5): 35 pts
@@ -733,9 +738,9 @@ class BiologyIntelligenceEngine:
         func_obs = next((o for o in observations if o.observation_type == BiologyObservationType.FUNCTIONAL_EVIDENCE), None)
 
         score = 0.0
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         if crispr_obs:
             used_ids.append(crispr_obs.id)
@@ -777,8 +782,8 @@ class BiologyIntelligenceEngine:
 
     def _derive_translational_readiness(
         self,
-        observations: List[RawBiologicalObservation],
-    ) -> Tuple[float, ScoreFormulaLineage]:
+        observations: list[RawBiologicalObservation],
+    ) -> tuple[float, ScoreFormulaLineage]:
         """
         Derives Translational Readiness (0 - 100) from:
         - In vivo animal efficacy (Xenograft TGI >= 80%): 35 pts
@@ -790,9 +795,9 @@ class BiologyIntelligenceEngine:
         human_obs = next((o for o in observations if o.observation_type == BiologyObservationType.CLINICAL_RESPONSE), None)
 
         score = 0.0
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         if animal_obs:
             used_ids.append(animal_obs.id)
@@ -845,7 +850,7 @@ class BiologyIntelligenceEngine:
     # Canonical Benchmark Asset Observations
     # ==============================================================================
 
-    def _load_canonical_benchmark_observations(self) -> Dict[str, List[RawBiologicalObservation]]:
+    def _load_canonical_benchmark_observations(self) -> dict[str, list[RawBiologicalObservation]]:
         """Preloads empirical raw ground truth biological observations for canonical assets."""
         return {
             # 1. Zongertinib (BI 1810631)
@@ -859,8 +864,9 @@ class BiologyIntelligenceEngine:
                     unit="nM",
                     assay_type="Enzymatic Kinase Assay",
                     target_or_gene="HER2",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -872,8 +878,9 @@ class BiologyIntelligenceEngine:
                     assay_type="Cell Viability CTG",
                     target_or_gene="HER2",
                     model_system="Ba/F3 Exon20 and NCI-H1781",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -884,8 +891,9 @@ class BiologyIntelligenceEngine:
                     unit="fold",
                     assay_type="Comparative Proliferation Assay",
                     target_or_gene="EGFR",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -895,8 +903,9 @@ class BiologyIntelligenceEngine:
                     normalized_value=1.2,
                     unit="percent",
                     assay_type="KinomeScan 468 kinases",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -912,8 +921,9 @@ class BiologyIntelligenceEngine:
                     observation_type=BiologyObservationType.MECHANISTIC_RATIONALE,
                     raw_text_value="Covalent ATP-competitive inhibitor binding selectively to the inactive C-helix-out conformation of mutant HER2 sparing WT EGFR",
                     normalized_value=1.0,
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -923,8 +933,9 @@ class BiologyIntelligenceEngine:
                     normalized_value=4.8,
                     unit="deg_C",
                     assay_type="Cellular Thermal Shift Assay",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -953,8 +964,9 @@ class BiologyIntelligenceEngine:
                     normalized_value=4.2,
                     unit="fold_induction",
                     assay_type="Apoptosis Luminescent Assay",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",
@@ -965,8 +977,9 @@ class BiologyIntelligenceEngine:
                     unit="percent",
                     assay_type="CDX Xenograft Model",
                     model_system="NCI-H1781 CDX and intracranial Ba/F3 models",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawBiologicalObservation(
                     asset_id="zongertinib",

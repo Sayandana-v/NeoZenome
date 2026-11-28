@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Generic, TypeVar
 from uuid import UUID
 
@@ -19,9 +19,9 @@ from app.opportunity_engine.commercial.router import get_asset_commercial_profil
 from app.opportunity_engine.competitive.models import CompetitiveIntelligenceProfile
 from app.opportunity_engine.competitive.router import get_asset_competitive_profile
 from app.opportunity_engine.data.fixtures import get_fixture_asset, list_fixture_assets
+from app.opportunity_engine.decision.action import ActionIntelligence, ActionResult
 from app.opportunity_engine.decision.engine import MasterDecisionEngine
 from app.opportunity_engine.decision.models import DecisionResult
-from app.opportunity_engine.decision.action import ActionIntelligence, ActionResult
 from app.opportunity_engine.decision.why import WhyEngine, WhyResult
 from app.opportunity_engine.domain.schemas import AssetIntelligence
 from app.opportunity_engine.evidence.models import Evidence
@@ -40,8 +40,8 @@ from app.opportunity_engine.licensing.service import OwnershipAndLicensingServic
 from app.opportunity_engine.patient_match.router import (
     get_asset_patient_match_intelligence,
 )
-from app.opportunity_engine.resistance.router import get_asset_resistance_intelligence
 from app.opportunity_engine.request_context import _trusted_tenant_id
+from app.opportunity_engine.resistance.router import get_asset_resistance_intelligence
 from app.opportunity_engine.safety.models import SafetyIntelligenceProfile
 from app.opportunity_engine.safety.router import get_asset_safety_profile
 from app.opportunity_engine.temporal.engine import TemporalIntelligenceEngine
@@ -78,7 +78,7 @@ _LICENSING_ASSET_IDS: dict[str, UUID] = {
 
 
 def _current_date() -> date:
-    return datetime.now(timezone.utc).date()
+    return datetime.now(UTC).date()
 
 
 class AssetResource(BaseModel):

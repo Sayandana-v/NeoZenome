@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -95,7 +95,7 @@ class RelationshipType(str, Enum):
 class EvidenceTemporalScope(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     valid_from: date
-    valid_to: Optional[date] = None
+    valid_to: date | None = None
     as_of_date: date
     is_current: bool = True
     cutoff_compliant: bool = True
@@ -108,19 +108,19 @@ class EvidenceQuality(BaseModel):
     risk_of_bias: RiskOfBias = RiskOfBias.LOW
     reproducibility_flag: bool = True
     quality_grade: QualityGrade = QualityGrade.GRADE_A_HIGH
-    scoring_breakdown: Dict[str, float] = Field(default_factory=dict)
-    limitations: List[str] = Field(default_factory=list)
+    scoring_breakdown: dict[str, float] = Field(default_factory=dict)
+    limitations: list[str] = Field(default_factory=list)
 
 
 class EvidenceConfidence(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     score: float = Field(ge=0.0, le=1.0, default=0.90)
-    confidence_interval_low: Optional[float] = None
-    confidence_interval_high: Optional[float] = None
+    confidence_interval_low: float | None = None
+    confidence_interval_high: float | None = None
     confidence_level: ConfidenceLevel = ConfidenceLevel.HIGH
     epistemic_uncertainty: float = Field(ge=0.0, le=1.0, default=0.10)
     aleatoric_uncertainty: float = Field(ge=0.0, le=1.0, default=0.05)
-    calibration_notes: Optional[str] = None
+    calibration_notes: str | None = None
 
 
 # ==============================================================================
@@ -133,11 +133,11 @@ class EvidenceCitation(BaseModel):
     source_id: UUID
     formatted_citation: str
     short_citation: str
-    doi: Optional[str] = None
-    pmid: Optional[str] = None
-    nct_id: Optional[str] = None
-    patent_number: Optional[str] = None
-    url: Optional[str] = None
+    doi: str | None = None
+    pmid: str | None = None
+    nct_id: str | None = None
+    patent_number: str | None = None
+    url: str | None = None
     citation_style: str = "vancouver"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -153,26 +153,27 @@ class EvidenceSource(BaseModel):
     source_type: SourceType
     source_id: str
     title: str
-    authors: List[str] = Field(default_factory=list)
+    authors: list[str] = Field(default_factory=list)
     organization: str
     publication_date: date
     retrieval_date: date
     url_reference: str
     study_type: str
-    phase: Optional[str] = None
-    species: Optional[str] = "Human"
-    model: Optional[str] = None
-    sample_size: Optional[int] = None
+    phase: str | None = None
+    species: str | None = "Human"
+    model: str | None = None
+    sample_size: int | None = None
     peer_reviewed: bool = True
-    peer_review_status: Optional[str] = None
+    is_verified: bool = True
+    peer_review_status: str | None = None
     prospective_or_retrospective: ProspectiveOrRetrospective = ProspectiveOrRetrospective.NOT_APPLICABLE
     quality_score: float = Field(ge=0.0, le=100.0, default=85.0)
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     temporal_validity: EvidenceTemporalScope
-    temporal_metadata: Optional[EvidenceTemporalMetadata] = None
-    quality: Optional[EvidenceQuality] = None
-    confidence_details: Optional[EvidenceConfidence] = None
-    citation: Optional[EvidenceCitation] = None
+    temporal_metadata: EvidenceTemporalMetadata | None = None
+    quality: EvidenceQuality | None = None
+    confidence_details: EvidenceConfidence | None = None
+    citation: EvidenceCitation | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @model_validator(mode="before")
@@ -207,7 +208,7 @@ class EvidenceExtraction(BaseModel):
     source_location: str
     extracted_text: str
     extraction_method: ExtractionMethod = ExtractionMethod.LLM_STRUCTURED_EXTRACTION
-    extractor_model: Optional[str] = "DeepMind-BioExtractor-v2"
+    extractor_model: str | None = "DeepMind-BioExtractor-v2"
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     extracted_date: date
     validation_status: str = "validated"
@@ -224,7 +225,7 @@ class EvidenceObservation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     evidence_id: UUID = Field(default_factory=uuid4)
-    extraction_id: Optional[UUID] = None
+    extraction_id: UUID | None = None
     source_id: UUID = Field(default_factory=uuid4)
     source_ref: str = ""
     asset_id: UUID
@@ -233,16 +234,16 @@ class EvidenceObservation(BaseModel):
     extracted_text_or_value: str = ""
     observed_value: str = ""
     normalized_value: float = 0.0
-    numeric_value: Optional[float] = None
-    unit: Optional[str] = None
+    numeric_value: float | None = None
+    unit: str | None = None
     observation_date: date = Field(default_factory=date.today)
     source_location: str = ""
-    statistical_significance: Optional[str] = None
+    statistical_significance: str | None = None
     extraction_method: ExtractionMethod = ExtractionMethod.LLM_STRUCTURED_EXTRACTION
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     observation_state: ScientificEvidenceState = ScientificEvidenceState.VERIFIED_FACT
-    temporal_metadata: Optional[EvidenceTemporalMetadata] = None
+    temporal_metadata: EvidenceTemporalMetadata | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @model_validator(mode="before")
@@ -294,8 +295,8 @@ class EvidenceClaim(BaseModel):
     claim_type: ClaimType
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     epistemic_status: ScientificEvidenceState = ScientificEvidenceState.VERIFIED_FACT
-    supporting_observation_ids: List[UUID] = Field(default_factory=list)
-    contradicting_observation_ids: List[UUID] = Field(default_factory=list)
+    supporting_observation_ids: list[UUID] = Field(default_factory=list)
+    contradicting_observation_ids: list[UUID] = Field(default_factory=list)
     synthesis_confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -329,7 +330,7 @@ class DerivedFeature(BaseModel):
     calculation_formula: str
     formula_version: str = "v1.0"
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
-    source_observation_ids: List[UUID] = Field(default_factory=list)
+    source_observation_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -345,7 +346,7 @@ class ModelOutput(BaseModel):
     output_metric: str
     output_value: float
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
-    derived_feature_ids: List[UUID] = Field(default_factory=list)
+    derived_feature_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -384,37 +385,37 @@ class Evidence(BaseModel):
     source_type: SourceType = SourceType.PUBLICATION
     source_id: str = ""
     title: str = ""
-    authors: List[str] = Field(default_factory=list)
+    authors: list[str] = Field(default_factory=list)
     organization: str = ""
-    publication_date: Optional[date] = None
-    retrieval_date: Optional[date] = None
+    publication_date: date | None = None
+    retrieval_date: date | None = None
     url_reference: str = ""
     study_type: str = "interventional_trial"
-    phase: Optional[str] = None
-    species: Optional[str] = "Human"
-    model: Optional[str] = None
-    sample_size: Optional[int] = None
+    phase: str | None = None
+    species: str | None = "Human"
+    model: str | None = None
+    sample_size: int | None = None
     peer_reviewed: bool = True
-    peer_review_status: Optional[str] = None
+    peer_review_status: str | None = None
     prospective_or_retrospective: ProspectiveOrRetrospective = ProspectiveOrRetrospective.NOT_APPLICABLE
     quality_score: float = Field(ge=0.0, le=100.0, default=85.0)
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
-    temporal_validity: Optional[EvidenceTemporalScope] = None
-    temporal_metadata: Optional[EvidenceTemporalMetadata] = None
-    quality: Optional[EvidenceQuality] = None
-    confidence_details: Optional[EvidenceConfidence] = None
-    citation: Optional[EvidenceCitation] = None
-    extractions: List[EvidenceExtraction] = Field(default_factory=list)
-    observations: List[EvidenceObservation] = Field(default_factory=list)
-    claims: List[EvidenceClaim] = Field(default_factory=list)
+    temporal_validity: EvidenceTemporalScope | None = None
+    temporal_metadata: EvidenceTemporalMetadata | None = None
+    quality: EvidenceQuality | None = None
+    confidence_details: EvidenceConfidence | None = None
+    citation: EvidenceCitation | None = None
+    extractions: list[EvidenceExtraction] = Field(default_factory=list)
+    observations: list[EvidenceObservation] = Field(default_factory=list)
+    claims: list[EvidenceClaim] = Field(default_factory=list)
 
     # Legacy & relational foreign keys for backwards compatibility
-    publication_id: Optional[UUID] = None
-    trial_id: Optional[UUID] = None
+    publication_id: UUID | None = None
+    trial_id: UUID | None = None
     evidence_type: str = "literature"
     source_ref: str = ""
     publication_year: int = 2024
-    as_of_date: Optional[date] = None
+    as_of_date: date | None = None
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     is_verified: bool = True
     excerpt: str = ""
@@ -456,7 +457,7 @@ class Evidence(BaseModel):
             data["source_ref"] = data["source_id"]
         elif "source_ref" in data and data["source_ref"] and not data.get("source_id"):
             data["source_id"] = data["source_ref"]
-        if "peer_review_status" in data and data["peer_review_status"]:
+        if data.get("peer_review_status"):
             data.setdefault("peer_reviewed", data["peer_review_status"] == "peer_reviewed")
         elif "peer_reviewed" in data:
             data.setdefault("peer_review_status", "peer_reviewed" if data["peer_reviewed"] else "not_peer_reviewed")
@@ -478,11 +479,11 @@ class EvidenceLineageGraph(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     recommendation_id: UUID
     asset_id: UUID
-    sources: List[EvidenceSource] = Field(default_factory=list)
-    extractions: List[EvidenceExtraction] = Field(default_factory=list)
-    observations: List[EvidenceObservation] = Field(default_factory=list)
-    derived_features: List[DerivedFeature] = Field(default_factory=list)
-    model_outputs: List[ModelOutput] = Field(default_factory=list)
-    relationships: List[EvidenceRelationship] = Field(default_factory=list)
+    sources: list[EvidenceSource] = Field(default_factory=list)
+    extractions: list[EvidenceExtraction] = Field(default_factory=list)
+    observations: list[EvidenceObservation] = Field(default_factory=list)
+    derived_features: list[DerivedFeature] = Field(default_factory=list)
+    model_outputs: list[ModelOutput] = Field(default_factory=list)
+    relationships: list[EvidenceRelationship] = Field(default_factory=list)
     is_lineage_complete: bool = True
-    orphaned_components: List[str] = Field(default_factory=list)
+    orphaned_components: list[str] = Field(default_factory=list)

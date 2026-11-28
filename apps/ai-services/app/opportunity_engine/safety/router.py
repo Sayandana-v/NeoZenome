@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter
 
 from .engine import SafetyIntelligenceEngine
 from .models import (
@@ -19,8 +18,8 @@ def get_safety_engine() -> SafetyIntelligenceEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[SafetyIntelligenceProfile])
-def list_benchmark_safety_profiles() -> List[SafetyIntelligenceProfile]:
+@router.get("/benchmarks", response_model=list[SafetyIntelligenceProfile])
+def list_benchmark_safety_profiles() -> list[SafetyIntelligenceProfile]:
     """
     Returns safety intelligence profiles across all canonical benchmark assets
     (Zongertinib, Tucatinib, Neratinib, Poziotinib, and OX-HER2-01).
@@ -49,8 +48,8 @@ def get_asset_safety_profile(asset_id: str) -> SafetyIntelligenceProfile:
     return engine.get_asset_safety_profile(asset_id)
 
 
-@router.get("/asset/{asset_id}/risk-signals", response_model=List[MajorRiskSignal])
-def get_asset_risk_signals(asset_id: str) -> List[MajorRiskSignal]:
+@router.get("/asset/{asset_id}/risk-signals", response_model=list[MajorRiskSignal])
+def get_asset_risk_signals(asset_id: str) -> list[MajorRiskSignal]:
     """
     Returns major clinical risk signals, black-box warnings, and organ alerts for an asset.
     """

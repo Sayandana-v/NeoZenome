@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Tuple
+from typing import ClassVar
 
 from .models import (
     RegulatoryEventRecord,
@@ -23,13 +23,13 @@ class RegulatoryEvidenceVerifier:
     and flags uncorroborated commercial claims.
     """
 
-    APPROVAL_EVENT_TYPES = {
+    APPROVAL_EVENT_TYPES: ClassVar[set[RegulatoryEventType]] = {
         RegulatoryEventType.FULL_APPROVAL,
         RegulatoryEventType.ACCELERATED_APPROVAL,
         RegulatoryEventType.SUPPLEMENTAL_APPROVAL,
     }
 
-    OFFICIAL_VERIFIED_SOURCES = {
+    OFFICIAL_VERIFIED_SOURCES: ClassVar[set[RegulatorySourceType]] = {
         RegulatorySourceType.FDA_DRUGS_AT_FDA,
         RegulatorySourceType.FDA_ACTION_LETTER,
         RegulatorySourceType.FDA_ORANGE_BOOK,
@@ -41,7 +41,7 @@ class RegulatoryEvidenceVerifier:
         RegulatorySourceType.SPONSOR_REGULATORY_DISCLOSURE,
     }
 
-    UNVERIFIED_SOURCES = {
+    UNVERIFIED_SOURCES: ClassVar[set[RegulatorySourceType]] = {
         RegulatorySourceType.UNVERIFIED_MARKETING_CLAIM,
     }
 
@@ -50,7 +50,7 @@ class RegulatoryEvidenceVerifier:
         cls,
         event: RegulatoryEventRecord,
         strict: bool = False,
-    ) -> Tuple[bool, RegulatoryEventRecord]:
+    ) -> tuple[bool, RegulatoryEventRecord]:
         """
         Evaluates a regulatory event against evidence verification policies.
 

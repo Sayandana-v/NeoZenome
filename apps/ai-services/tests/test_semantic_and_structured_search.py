@@ -216,14 +216,18 @@ def test_trial_search(search_engine: SearchEngine) -> None:
 def test_publication_search(search_engine: SearchEngine) -> None:
     """6. Publication Search: Searches scientific literature / PubMed records."""
     req = SearchQueryRequest(
-        query="Wilding Nature Cancer 2024 Zongertinib",
+        query="Wilding Cancer Discovery 2025 Zongertinib PMID 39248702",
         target_type=SearchTargetType.PUBLICATION,
     )
     res = search_engine.search(req)
 
     assert res.target_type == SearchTargetType.PUBLICATION
     assert res.total_matches >= 1
-    assert any("Nature Cancer" in item.subtitle or "Wilding" in item.title for item in res.items)
+    assert any("Wilding" in item.title and "Cancer Discovery" in item.attributes.get("journal", "") for item in res.items)
+    assert all(
+        item.attributes.get("status") != "UNVERIFIED_DEVELOPMENT_FIXTURE"
+        for item in res.items
+    )
 
 
 def test_company_search(search_engine: SearchEngine) -> None:

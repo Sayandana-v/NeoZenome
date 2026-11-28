@@ -7,19 +7,18 @@ Prevents unvalidated model output from becoming authoritative canonical facts or
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, ClassVar
 from uuid import UUID
 
 
 class ValidationError(ValueError):
     """Raised when AI output fails validation."""
-    pass
 
 
 class RecommendationValidator:
     """Validates AI-generated recommendation outputs."""
 
-    VALID_ACTIONS = {
+    VALID_ACTIONS: ClassVar[set[str]] = {
         "PURSUE",
         "INVESTIGATE",
         "PARTNER",

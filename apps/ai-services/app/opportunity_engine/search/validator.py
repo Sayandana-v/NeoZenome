@@ -14,7 +14,7 @@ Guarantees:
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, ClassVar
 
 from .models import (
     ALLOWED_CONSTRAINT_FIELDS,
@@ -28,7 +28,6 @@ from .models import (
 
 class QueryValidationError(ValueError):
     """Raised when an unvalidated query or illegal constraint is detected."""
-    pass
 
 
 class SqlCompilerAndValidator:
@@ -37,7 +36,7 @@ class SqlCompilerAndValidator:
     Prevents raw LLM text injection and validates column mappings.
     """
 
-    TARGET_TABLE_MAP: Dict[SearchTargetType, str] = {
+    TARGET_TABLE_MAP: ClassVar[dict[SearchTargetType, str]] = {
         SearchTargetType.ASSET: "canonical.therapeutic_assets",
         SearchTargetType.TARGET: "canonical.biological_targets",
         SearchTargetType.INDICATION: "canonical.indications",
@@ -49,7 +48,7 @@ class SqlCompilerAndValidator:
     }
 
     # Forbidden SQL tokens that must never emerge from LLM or constraint parsing
-    FORBIDDEN_SQL_TOKENS = [
+    FORBIDDEN_SQL_TOKENS: ClassVar[list[str]] = [
         r";", r"--", r"/\*", r"\*/", r"\bdrop\b", r"\bdelete\b",
         r"\bupdate\b", r"\binsert\b", r"\balter\b", r"\btruncate\b",
         r"\bexec\b", r"\bexecute\b", r"\bxp_", r"\bunion\s+all\b",
@@ -77,9 +76,9 @@ class SqlCompilerAndValidator:
         Compiles the parsed search constraints into a strictly parameter-bound SQL query.
         """
         table_name = cls.TARGET_TABLE_MAP.get(parsed_query.target_type, "canonical.therapeutic_assets")
-        where_clauses: List[str] = []
-        parameters: Dict[str, Any] = {}
-        active_filters: List[str] = []
+        where_clauses: list[str] = []
+        parameters: dict[str, Any] = {}
+        active_filters: list[str] = []
 
         param_idx = 1
         for constraint in parsed_query.structured_constraints:

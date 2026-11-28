@@ -1,9 +1,9 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
+from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -79,11 +79,11 @@ class DoseLimitingToxicityEvaluation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     dlt_observed: bool
-    dlt_terms: List[str] = Field(default_factory=list)
-    maximum_tolerated_dose: Optional[str] = None
-    recommended_phase_2_dose: Optional[str] = None
+    dlt_terms: list[str] = Field(default_factory=list)
+    maximum_tolerated_dose: str | None = None
+    recommended_phase_2_dose: str | None = None
     project_optimus_compliant: bool
-    dlt_rate_at_rp2d_pct: Optional[float] = None
+    dlt_rate_at_rp2d_pct: float | None = None
     summary: str
 
 
@@ -97,7 +97,7 @@ class DiscontinuationEvaluation(BaseModel):
     ae_related_discontinuation_pct: float = Field(ge=0.0, le=100.0)
     dose_reduction_pct: float = Field(ge=0.0, le=100.0)
     dose_interruption_pct: float = Field(ge=0.0, le=100.0)
-    primary_driver_terms: List[str] = Field(default_factory=list)
+    primary_driver_terms: list[str] = Field(default_factory=list)
     tolerability_impact_summary: str
 
 
@@ -109,7 +109,7 @@ class OrganToxicityProfile(BaseModel):
 
     organ_system: OrganSystem
     severity_tier: str = Field(description="Mild, Moderate, Severe, or Dose-Limiting")
-    primary_manifestations: List[str] = Field(default_factory=list)
+    primary_manifestations: list[str] = Field(default_factory=list)
     monitoring_requirement: str
     reversibility: str
     risk_score: float = Field(ge=0.0, le=100.0)
@@ -123,7 +123,7 @@ class TargetRelatedToxicityEvaluation(BaseModel):
 
     target_mechanism: str
     is_on_target_liability: bool
-    selectivity_ratio_vs_offtarget: Optional[float] = Field(default=None, description="e.g. 59x selectivity over wild-type EGFR")
+    selectivity_ratio_vs_offtarget: float | None = Field(default=None, description="e.g. 59x selectivity over wild-type EGFR")
     selectivity_protective_effect: str
     on_target_mitigation: str
 
@@ -135,8 +135,8 @@ class OffTargetToxicityEvaluation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     promiscuity_index: float = Field(ge=0.0, le=1.0, description="0.0 = clean kinase selectivity, 1.0 = pan-promiscuous")
-    off_target_kinases_inhibited: List[str] = Field(default_factory=list)
-    hERG_inhibition_ic50_um: Optional[float] = None
+    off_target_kinases_inhibited: list[str] = Field(default_factory=list)
+    hERG_inhibition_ic50_um: float | None = None
     cyp_inhibition_profile: str
     off_target_risk_summary: str
 
@@ -147,9 +147,9 @@ class AnimalToxicityEvaluation(BaseModel):
     """
     model_config = ConfigDict(from_attributes=True)
 
-    species_evaluated: List[str] = Field(default_factory=list)
-    noael_dose: Optional[str] = None
-    target_organs_in_animals: List[str] = Field(default_factory=list)
+    species_evaluated: list[str] = Field(default_factory=list)
+    noael_dose: str | None = None
+    target_organs_in_animals: list[str] = Field(default_factory=list)
     glp_toxicology_completed: bool
     animal_to_human_translation_note: str
 
@@ -212,14 +212,14 @@ class SafetyIntelligenceProfile(BaseModel):
     safety_score: float = Field(ge=0.0, le=100.0)
     therapeutic_index_score: float = Field(ge=0.0, le=100.0)
     safety_confidence: float = Field(ge=0.0, le=1.0)
-    major_risk_signals: List[MajorRiskSignal] = Field(default_factory=list)
+    major_risk_signals: list[MajorRiskSignal] = Field(default_factory=list)
 
     # 10 Core Captured Dimensions
-    common_adverse_events: List[AdverseEventRecord] = Field(default_factory=list)
-    grade_3_plus_adverse_events: List[AdverseEventRecord] = Field(default_factory=list)
+    common_adverse_events: list[AdverseEventRecord] = Field(default_factory=list)
+    grade_3_plus_adverse_events: list[AdverseEventRecord] = Field(default_factory=list)
     dose_limiting_toxicity: DoseLimitingToxicityEvaluation
     discontinuation: DiscontinuationEvaluation
-    organ_toxicities: List[OrganToxicityProfile] = Field(default_factory=list)
+    organ_toxicities: list[OrganToxicityProfile] = Field(default_factory=list)
     target_related_toxicity: TargetRelatedToxicityEvaluation
     off_target_toxicity: OffTargetToxicityEvaluation
     animal_toxicity: AnimalToxicityEvaluation
@@ -228,10 +228,10 @@ class SafetyIntelligenceProfile(BaseModel):
 
     # Epistemic Missing Evidence Governance
     has_missing_evidence: bool = Field(default=False)
-    missing_evidence_details: List[str] = Field(default_factory=list)
-    evidence_citations: List[Dict[str, Any]] = Field(default_factory=list)
+    missing_evidence_details: list[str] = Field(default_factory=list)
+    evidence_citations: list[dict[str, Any]] = Field(default_factory=list)
     disclaimer: str = Field(default=SAFETY_INTELLIGENCE_DISCLAIMER)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @model_validator(mode="after")
     def enforce_missing_evidence_invariant(self) -> SafetyIntelligenceProfile:
@@ -268,5 +268,5 @@ class SafetyIntelligenceProfile(BaseModel):
 
 class EvaluateSafetyRequest(BaseModel):
     asset_id: str
-    target_indication: Optional[str] = None
+    target_indication: str | None = None
     min_confidence: float = Field(default=0.0, ge=0.0, le=1.0)

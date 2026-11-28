@@ -1,9 +1,10 @@
-from typing import Optional, List
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
+
 from app.core.canonical_security import CanonicalPrincipal, get_canonical_principal
-from app.schemas.nodes import NodeResponse, VALID_LABELS
 from app.schemas.graph import NeighborsResponse, PathResponse, SubgraphResponse
+from app.schemas.nodes import VALID_LABELS, NodeResponse
 from app.services.graph_service import GraphService
 from app.utils.logging import get_logger
 
@@ -13,7 +14,7 @@ router = APIRouter(tags=["Graph Operations"])
 
 class GraphRelevanceRequest(BaseModel):
     query: str = Field(min_length=1, max_length=2000)
-    document_ids: List[str] = Field(min_length=1, max_length=100)
+    document_ids: list[str] = Field(min_length=1, max_length=100)
 
 @router.get("/neighbors/{node_id}", response_model=NeighborsResponse)
 async def get_neighbors(node_id: str, principal: CanonicalPrincipal = Depends(get_canonical_principal)):
@@ -28,10 +29,10 @@ async def get_neighbors(node_id: str, principal: CanonicalPrincipal = Depends(ge
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error fetching neighbors for node '{node_id}': {str(e)}", exc_info=True)
+        logger.exception("Error fetching neighbors for node '{node_id}'")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error fetching neighbors: {str(e)}"
+            detail=f"Error fetching neighbors: {e!s}"
         )
 
 @router.get("/path", response_model=PathResponse)
@@ -57,16 +58,16 @@ async def get_path(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error finding path: {str(e)}", exc_info=True)
+        logger.exception("Error finding path")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error finding path: {str(e)}"
+            detail=f"Error finding path: {e!s}"
         )
 
 @router.get("/subgraph", response_model=SubgraphResponse)
 async def get_subgraph(
-    node_ids: List[str] = Query(..., description="List of node IDs or comma-separated string of IDs"),
-    relationship_types: Optional[List[str]] = Query(None, description="Optional relationship types to filter"),
+    node_ids: list[str] = Query(..., description="List of node IDs or comma-separated string of IDs"),
+    relationship_types: list[str] | None = Query(None, description="Optional relationship types to filter"),
     principal: CanonicalPrincipal = Depends(get_canonical_principal)
 ):
     try:
@@ -93,16 +94,16 @@ async def get_subgraph(
             principal=principal
         )
     except Exception as e:
-        logger.error(f"Failed to generate subgraph: {str(e)}", exc_info=True)
+        logger.exception("Failed to generate subgraph")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to generate subgraph: {str(e)}"
+            detail=f"Failed to generate subgraph: {e!s}"
         )
 
-@router.get("/search", response_model=List[NodeResponse])
+@router.get("/search", response_model=list[NodeResponse])
 async def search_nodes(
     q: str = Query(..., min_length=1, description="Search query string"),
-    label: Optional[str] = Query(None, description="Optional label to filter results by"),
+    label: str | None = Query(None, description="Optional label to filter results by"),
     limit: int = Query(10, ge=1, le=100, description="Maximum number of results"),
     principal: CanonicalPrincipal = Depends(get_canonical_principal)
 ):
@@ -114,10 +115,10 @@ async def search_nodes(
     try:
         return await GraphService.search_nodes(q=q, label=label, limit=limit, principal=principal)
     except Exception as e:
-        logger.error(f"Search query failed: {str(e)}", exc_info=True)
+        logger.exception("Search query failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Search failed: {str(e)}"
+            detail=f"Search failed: {e!s}"
         )
 
 
@@ -131,8 +132,8 @@ async def graph_relevance(
             payload.query, payload.document_ids, principal=principal
         )
         return {"relevance": relevance}
-    except Exception as e:
-        logger.error("Graph relevance query failed: %s", str(e), exc_info=True)
+    except Exception:
+        logger.exception("Graph relevance query failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail="Graph relevance query failed",

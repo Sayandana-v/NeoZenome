@@ -157,11 +157,11 @@ class LiteratureNLP:
 
     def __init__(self, config: dict[str, Any] | None = None):
         self.config = config or {}
-        from app.parsing.text_parser import TextParser
         from app.nlp.deduplication import DuplicateDetector
-        from app.nlp.summarizer import DocumentSummarizer
-        from app.nlp.relationships import RelationshipExtractor
         from app.nlp.evidence_ranking import EvidenceRanker
+        from app.nlp.relationships import RelationshipExtractor
+        from app.nlp.summarizer import DocumentSummarizer
+        from app.parsing.text_parser import TextParser
 
         self.parser = TextParser()
         self.duplicate_detector = DuplicateDetector()

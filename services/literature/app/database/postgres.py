@@ -1,10 +1,11 @@
-from contextlib import asynccontextmanager
-import json
 import hashlib
+import json
 import sys
-from datetime import date, datetime, time, timezone
+from collections.abc import AsyncIterator, Mapping
+from contextlib import asynccontextmanager
+from datetime import UTC, date, datetime, time
 from pathlib import Path
-from typing import Any, AsyncIterator, Mapping
+from typing import Any
 from uuid import UUID, uuid4
 
 import asyncpg
@@ -77,17 +78,16 @@ class PostgresManager:
         *,
         system_scope: bool = False,
     ) -> AsyncIterator[asyncpg.Connection]:
-        async with pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.literature_organization_id', $1, true)",
-                    str(organization_id) if organization_id else "",
-                )
-                await connection.execute(
-                    "SELECT set_config('app.literature_system_scope', $1, true)",
-                    "true" if system_scope else "false",
-                )
-                yield connection
+        async with pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.literature_organization_id', $1, true)",
+                str(organization_id) if organization_id else "",
+            )
+            await connection.execute(
+                "SELECT set_config('app.literature_system_scope', $1, true)",
+                "true" if system_scope else "false",
+            )
+            yield connection
 
     @asynccontextmanager
     async def acquire(
@@ -492,10 +492,10 @@ class PostgresManager:
     def _source_event_time(value: Any) -> datetime | None:
         if isinstance(value, datetime):
             if value.tzinfo is None or value.utcoffset() is None:
-                return value.replace(tzinfo=timezone.utc)
+                return value.replace(tzinfo=UTC)
             return value
         if isinstance(value, date):
-            return datetime.combine(value, time.min, tzinfo=timezone.utc)
+            return datetime.combine(value, time.min, tzinfo=UTC)
         if isinstance(value, str) and value.strip():
             normalized = value.strip()
             try:
@@ -505,9 +505,9 @@ class PostgresManager:
                     parsed_date = date.fromisoformat(normalized[:10])
                 except ValueError:
                     return None
-                return datetime.combine(parsed_date, time.min, tzinfo=timezone.utc)
+                return datetime.combine(parsed_date, time.min, tzinfo=UTC)
             if parsed.tzinfo is None or parsed.utcoffset() is None:
-                return parsed.replace(tzinfo=timezone.utc)
+                return parsed.replace(tzinfo=UTC)
             return parsed
         return None
 

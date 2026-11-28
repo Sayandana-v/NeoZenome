@@ -1,9 +1,6 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
-from uuid import uuid4
 
 from .models import (
     SAFETY_INTELLIGENCE_DISCLAIMER,
@@ -71,20 +68,20 @@ class SafetyIntelligenceEngine:
 
         return self._build_missing_evidence_fallback_profile(clean_id)
 
-    def list_benchmark_safety_profiles(self) -> List[SafetyIntelligenceProfile]:
+    def list_benchmark_safety_profiles(self) -> list[SafetyIntelligenceProfile]:
         """
         Returns all canonical benchmark safety intelligence profiles.
         """
         return list(self._profiles.values())
 
-    def list_benchmark_profiles(self) -> List[SafetyIntelligenceProfile]:
+    def list_benchmark_profiles(self) -> list[SafetyIntelligenceProfile]:
         """
         Alias for list_benchmark_safety_profiles for API consistency.
         """
         return self.list_benchmark_safety_profiles()
 
 
-    def get_major_risk_signals(self, asset_id: str) -> List[MajorRiskSignal]:
+    def get_major_risk_signals(self, asset_id: str) -> list[MajorRiskSignal]:
         """
         Retrieves major risk signals and clinical hazard alerts for an asset.
         """
@@ -192,7 +189,7 @@ class SafetyIntelligenceEngine:
     # Canonical Benchmark Data
     # ==============================================================================
 
-    def _build_canonical_safety_profiles(self) -> Dict[str, SafetyIntelligenceProfile]:
+    def _build_canonical_safety_profiles(self) -> dict[str, SafetyIntelligenceProfile]:
         # 1. ZONGERTINIB (BI 1810631) - Rating: GOOD
         zong_common = [
             AdverseEventRecord(
@@ -355,7 +352,7 @@ class SafetyIntelligenceEngine:
             has_missing_evidence=False,
             missing_evidence_details=[],
             evidence_citations=[
-                {"source": "Nature Cancer 2024", "pmid": "38718468", "citation": "Wilding et al. Selective HER2 oncogenic mutant inhibition by BI 1810631."},
+                {"source": "Cancer Discovery 2025", "pmid": "39248702", "doi": "10.1158/2159-8290.CD-24-0306", "citation": "Wilding et al. Selective HER2 oncogenic mutant inhibition by BI 1810631."},
                 {"source": "ClinicalTrials.gov", "nct_id": "NCT04886804", "citation": "Beamion LUNG-1 Phase 1b/2 clinical safety dataset."},
             ],
             disclaimer=SAFETY_INTELLIGENCE_DISCLAIMER,

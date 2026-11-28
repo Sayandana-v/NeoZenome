@@ -175,8 +175,8 @@ class WhyEngine:
         if hasattr(payload, "status") and hasattr(payload, "value"):
             return self._normalize_signal(
                 {
-                    "status": getattr(payload, "status"),
-                    "value": getattr(payload, "value"),
+                    "status": payload.status,
+                    "value": payload.value,
                     "confidence": getattr(payload, "confidence", None),
                     "reason": getattr(payload, "reason", None),
                     "model_version": getattr(payload, "model_version", None),
@@ -223,8 +223,7 @@ class WhyEngine:
             cleaned = value.strip()
             if not cleaned:
                 return None
-            if cleaned.endswith("%"):
-                cleaned = cleaned[:-1]
+            cleaned = cleaned.removesuffix("%")
             try:
                 return float(cleaned)
             except ValueError:
@@ -232,7 +231,7 @@ class WhyEngine:
         if isinstance(value, dict):
             return self._coerce_numeric_value(value.get("value"))
         if hasattr(value, "value"):
-            return self._coerce_numeric_value(getattr(value, "value"))
+            return self._coerce_numeric_value(value.value)
         return None
 
     def _classify_section(self, section_name: str, normalized: dict[str, Any]) -> str:
@@ -265,7 +264,7 @@ class WhyEngine:
                 if source:
                     refs.append(str(source))
         if hasattr(payload, "supporting_evidence"):
-            for item in getattr(payload, "supporting_evidence") or []:
+            for item in payload.supporting_evidence or []:
                 if isinstance(item, str):
                     refs.append(item)
                 elif hasattr(item, "source_reference"):

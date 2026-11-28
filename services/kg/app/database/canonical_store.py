@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from contextlib import asynccontextmanager
 import hashlib
 import json
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import AsyncIterator
 from uuid import UUID
 
 import asyncpg
@@ -87,45 +87,43 @@ class CanonicalStore:
     @asynccontextmanager
     async def connection(self, organization_id: UUID | None) -> AsyncIterator[asyncpg.Connection]:
         pool = self._require_pool()
-        async with pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.canonical_organization_id', $1, true)",
-                    str(organization_id) if organization_id else "",
-                )
-                yield connection
+        async with pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.canonical_organization_id', $1, true)",
+                str(organization_id) if organization_id else "",
+            )
+            yield connection
 
     async def claim_projection_events(self, organization_id: UUID | None, limit: int = 25) -> list[asyncpg.Record]:
         pool = self._require_pool()
-        async with pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.canonical_organization_id', $1, true)",
-                    str(organization_id) if organization_id else "",
+        async with pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.canonical_organization_id', $1, true)",
+                str(organization_id) if organization_id else "",
+            )
+            rows = await connection.fetch(
+                """SELECT id, event_type, aggregate_id, payload, attempts
+                FROM canonical.projection_outbox
+                WHERE delivered_at IS NULL AND available_at <= NOW()
+                                        AND dead_lettered_at IS NULL
+                  AND (organization_id IS NULL OR organization_id = $1::uuid)
+                ORDER BY id
+                FOR UPDATE SKIP LOCKED
+                LIMIT $2""",
+                organization_id,
+                limit,
+            )
+            if rows:
+                updated_rows = await connection.fetch(
+                    """UPDATE canonical.projection_outbox
+                    SET attempts = attempts + 1, available_at = NOW() + INTERVAL '2 minutes'
+                    WHERE id = ANY($1::bigint[])
+                    RETURNING id, event_type, aggregate_id, payload, attempts""",
+                    [row["id"] for row in rows],
                 )
-                rows = await connection.fetch(
-                    """SELECT id, event_type, aggregate_id, payload, attempts
-                    FROM canonical.projection_outbox
-                    WHERE delivered_at IS NULL AND available_at <= NOW()
-                                            AND dead_lettered_at IS NULL
-                      AND (organization_id IS NULL OR organization_id = $1::uuid)
-                    ORDER BY id
-                    FOR UPDATE SKIP LOCKED
-                    LIMIT $2""",
-                    organization_id,
-                    limit,
-                )
-                if rows:
-                    updated_rows = await connection.fetch(
-                        """UPDATE canonical.projection_outbox
-                        SET attempts = attempts + 1, available_at = NOW() + INTERVAL '2 minutes'
-                        WHERE id = ANY($1::bigint[])
-                        RETURNING id, event_type, aggregate_id, payload, attempts""",
-                        [row["id"] for row in rows],
-                    )
-                    updated_by_id = {row["id"]: row for row in updated_rows}
-                    rows = [updated_by_id[row["id"]] for row in rows]
-                return rows
+                updated_by_id = {row["id"]: row for row in updated_rows}
+                rows = [updated_by_id[row["id"]] for row in rows]
+            return rows
 
     async def load_search_projection_metadata(
         self, entity_id: UUID, organization_id: UUID | None, available_at: str | None
@@ -135,7 +133,7 @@ class CanonicalStore:
         if available_at:
             from datetime import datetime
 
-            cutoff = datetime.fromisoformat(available_at.replace("Z", "+00:00"))
+            cutoff = datetime.fromisoformat(available_at)
         async with self.connection(organization_id) as connection:
             row = await connection.fetchrow(
                 """SELECT jsonb_build_object(
@@ -235,28 +233,27 @@ class CanonicalStore:
     async def claim_global_projection_events(self, limit: int = 25) -> list[asyncpg.Record]:
         """Backward-compatible wrapper for existing global-only callers."""
         pool = self._require_pool()
-        async with pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute("SELECT set_config('app.canonical_organization_id', '', true)")
-                rows = await connection.fetch(
-                    """SELECT id, event_type, aggregate_id, payload, attempts
-                    FROM canonical.projection_outbox
-                                        WHERE visibility = 'global' AND delivered_at IS NULL AND dead_lettered_at IS NULL
-                                            AND available_at <= NOW()
-                    ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1""",
-                    limit,
+        async with pool.acquire() as connection, connection.transaction():
+            await connection.execute("SELECT set_config('app.canonical_organization_id', '', true)")
+            rows = await connection.fetch(
+                """SELECT id, event_type, aggregate_id, payload, attempts
+                FROM canonical.projection_outbox
+                                    WHERE visibility = 'global' AND delivered_at IS NULL AND dead_lettered_at IS NULL
+                                        AND available_at <= NOW()
+                ORDER BY id FOR UPDATE SKIP LOCKED LIMIT $1""",
+                limit,
+            )
+            if rows:
+                updated_rows = await connection.fetch(
+                    """UPDATE canonical.projection_outbox
+                    SET attempts = attempts + 1, available_at = NOW() + INTERVAL '2 minutes'
+                    WHERE id = ANY($1::bigint[])
+                    RETURNING id, event_type, aggregate_id, payload, attempts""",
+                    [row["id"] for row in rows],
                 )
-                if rows:
-                    updated_rows = await connection.fetch(
-                        """UPDATE canonical.projection_outbox
-                        SET attempts = attempts + 1, available_at = NOW() + INTERVAL '2 minutes'
-                        WHERE id = ANY($1::bigint[])
-                        RETURNING id, event_type, aggregate_id, payload, attempts""",
-                        [row["id"] for row in rows],
-                    )
-                    updated_by_id = {row["id"]: row for row in updated_rows}
-                    rows = [updated_by_id[row["id"]] for row in rows]
-                return rows
+                updated_by_id = {row["id"]: row for row in updated_rows}
+                rows = [updated_by_id[row["id"]] for row in rows]
+            return rows
 
     async def mark_projection_delivered(self, event_id: int) -> None:
         pool = self._require_pool()
@@ -293,71 +290,70 @@ class CanonicalStore:
         of truth.
         """
         pool = self._require_pool()
-        async with pool.acquire() as connection:
-            async with connection.transaction():
-                await connection.execute(
-                    "SELECT set_config('app.canonical_organization_id', $1, true)",
-                    str(organization_id) if organization_id else "",
+        async with pool.acquire() as connection, connection.transaction():
+            await connection.execute(
+                "SELECT set_config('app.canonical_organization_id', $1, true)",
+                str(organization_id) if organization_id else "",
+            )
+            entity_count = await connection.fetchval(
+                """WITH inserted AS (
+                INSERT INTO canonical.projection_outbox (
+                    event_type, aggregate_id, visibility, organization_id, payload
                 )
-                entity_count = await connection.fetchval(
-                    """WITH inserted AS (
+                SELECT 'entity.upserted', e.id, e.visibility, e.organization_id,
+                    jsonb_build_object(
+                        'id', e.id::text,
+                        'entity_type', e.entity_type,
+                        'preferred_name', e.preferred_name,
+                        'description', e.description,
+                        'modality', e.modality,
+                        'lifecycle_status', e.lifecycle_status,
+                        'visibility', e.visibility,
+                        'organization_id', e.organization_id::text,
+                        'attributes', e.attributes,
+                        'projection_version', extract(epoch FROM e.updated_at)::bigint,
+                        'created_at', e.created_at::text,
+                        'updated_at', e.updated_at::text,
+                        'identifiers', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                            'namespace', i.namespace, 'identifier_type', i.identifier_type,
+                            'value', i.value)) FROM canonical.identifiers i WHERE i.entity_id = e.id), '[]'::jsonb),
+                        'aliases', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                            'value', a.value, 'alias_type', a.alias_type,
+                            'verification_state', a.verification_state)) FROM canonical.aliases a WHERE a.entity_id = e.id), '[]'::jsonb)
+                    )
+                FROM canonical.entities e
+                WHERE ($1::uuid IS NULL OR e.organization_id IS NULL OR e.organization_id = $1)
+                  AND ($2::text IS NULL OR e.entity_type = $2)
+                RETURNING id
+                ) SELECT count(*) FROM inserted""",
+                organization_id,
+                entity_type,
+            )
+            relationship_count = await connection.fetchval(
+                """WITH inserted AS (
                     INSERT INTO canonical.projection_outbox (
                         event_type, aggregate_id, visibility, organization_id, payload
                     )
-                    SELECT 'entity.upserted', e.id, e.visibility, e.organization_id,
+                    SELECT 'relationship.upserted', r.id, r.visibility, r.organization_id,
                         jsonb_build_object(
-                            'id', e.id::text,
-                            'entity_type', e.entity_type,
-                            'preferred_name', e.preferred_name,
-                            'description', e.description,
-                            'modality', e.modality,
-                            'lifecycle_status', e.lifecycle_status,
-                            'visibility', e.visibility,
-                            'organization_id', e.organization_id::text,
-                            'attributes', e.attributes,
-                            'projection_version', extract(epoch FROM e.updated_at)::bigint,
-                            'created_at', e.created_at::text,
-                            'updated_at', e.updated_at::text,
-                            'identifiers', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                                'namespace', i.namespace, 'identifier_type', i.identifier_type,
-                                'value', i.value)) FROM canonical.identifiers i WHERE i.entity_id = e.id), '[]'::jsonb),
-                            'aliases', COALESCE((SELECT jsonb_agg(jsonb_build_object(
-                                'value', a.value, 'alias_type', a.alias_type,
-                                'verification_state', a.verification_state)) FROM canonical.aliases a WHERE a.entity_id = e.id), '[]'::jsonb)
+                            'id', r.id::text,
+                            'subject_entity_id', r.subject_entity_id::text,
+                            'predicate', r.predicate,
+                            'object_entity_id', r.object_entity_id::text,
+                            'visibility', r.visibility,
+                            'organization_id', r.organization_id::text,
+                            'attributes', r.attributes,
+                            'projection_version', extract(epoch FROM r.created_at)::bigint,
+                            'created_at', r.created_at::text,
+                            'updated_at', r.created_at::text
                         )
-                    FROM canonical.entities e
-                    WHERE ($1::uuid IS NULL OR e.organization_id IS NULL OR e.organization_id = $1)
-                      AND ($2::text IS NULL OR e.entity_type = $2)
+                    FROM canonical.relationships r
+                    WHERE ($1::uuid IS NULL OR r.organization_id IS NULL OR r.organization_id = $1)
                     RETURNING id
-                    ) SELECT count(*) FROM inserted""",
-                    organization_id,
-                    entity_type,
-                )
-                relationship_count = await connection.fetchval(
-                    """WITH inserted AS (
-                        INSERT INTO canonical.projection_outbox (
-                            event_type, aggregate_id, visibility, organization_id, payload
-                        )
-                        SELECT 'relationship.upserted', r.id, r.visibility, r.organization_id,
-                            jsonb_build_object(
-                                'id', r.id::text,
-                                'subject_entity_id', r.subject_entity_id::text,
-                                'predicate', r.predicate,
-                                'object_entity_id', r.object_entity_id::text,
-                                'visibility', r.visibility,
-                                'organization_id', r.organization_id::text,
-                                'attributes', r.attributes,
-                                'projection_version', extract(epoch FROM r.created_at)::bigint,
-                                'created_at', r.created_at::text,
-                                'updated_at', r.created_at::text
-                            )
-                        FROM canonical.relationships r
-                        WHERE ($1::uuid IS NULL OR r.organization_id IS NULL OR r.organization_id = $1)
-                        RETURNING id
-                    ) SELECT count(*) FROM inserted""",
-                    organization_id,
-                )
-                return int(entity_count or 0) + int(relationship_count or 0)
+                ) SELECT count(*) FROM inserted""",
+                organization_id,
+            )
+            return int(entity_count or 0) + int(relationship_count or 0)
 
     def _require_pool(self) -> asyncpg.Pool:
         if self.pool is None:

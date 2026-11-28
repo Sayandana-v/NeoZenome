@@ -4,8 +4,9 @@ import asyncio
 import hashlib
 import json
 import re
-from datetime import datetime, timedelta, timezone
-from typing import Any, Awaitable, Callable
+from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 import jwt
@@ -55,7 +56,7 @@ class ClinicalTrialsIngestionProcessor:
             )
             if key in auth_context
         }
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         claims["iat"] = now
         claims["exp"] = now + timedelta(minutes=5)
         return jwt.encode(claims, self.settings.jwt_secret, algorithm="HS256")
@@ -148,7 +149,7 @@ class ClinicalTrialsIngestionProcessor:
                 if nct_id in completed_keys:
                     continue
 
-                retrieved_at = datetime.now(timezone.utc)
+                retrieved_at = datetime.now(UTC)
                 normalized_metadata = dict(record.get("metadata") or {})
                 normalized_metadata["retrieved_at"] = retrieved_at.isoformat()
                 record["metadata"] = normalized_metadata

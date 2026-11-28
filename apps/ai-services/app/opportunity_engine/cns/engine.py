@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import date, datetime, timezone
-from typing import Any, Dict, List, Optional, Tuple
-from uuid import UUID, uuid4
+from datetime import UTC, date, datetime
+from typing import Any
+from uuid import UUID
 
 from app.opportunity_engine.intelligence import (
     EpistemicClass,
@@ -61,15 +61,15 @@ class CNSIntelligenceEngine:
     """
 
     def __init__(self) -> None:
-        self._canonical_observations: Dict[str, List[RawCNSObservation]] = (
+        self._canonical_observations: dict[str, list[RawCNSObservation]] = (
             self._load_canonical_benchmark_cns_observations()
         )
 
     def evaluate_asset(
         self,
         asset_id: str,
-        asset_name: Optional[str] = None,
-        custom_observations: Optional[List[RawCNSObservation]] = None,
+        asset_name: str | None = None,
+        custom_observations: list[RawCNSObservation] | None = None,
     ) -> CNSIntelligenceProfile:
         """
         Evaluates an asset's CNS intelligence profile by normalizing raw observations
@@ -83,18 +83,22 @@ class CNSIntelligenceEngine:
         if not obs_list and asset_id in self._canonical_observations:
             obs_list = self._canonical_observations[asset_id]
 
-        # 1. Normalize parameters across species & experimental conditions
-        normalized_params = self._normalize_parameters(obs_list)
+        # Retain all observations for audit, but only confidence-positive evidence
+        # is admissible for normalization, tier detection, and scoring.
+        score_observations = [o for o in obs_list if o.confidence > 0.0]
 
-        # 2. Identify evidence tiers present
-        levels_present = sorted(list({o.evidence_level for o in obs_list}))
+        # 1. Normalize admissible parameters across species & experimental conditions.
+        normalized_params = self._normalize_parameters(score_observations)
 
-        # 3. Derive 3 Canonical Scores with full mathematical lineages
-        unknowns: List[str] = []
+        # 2. Identify admissible evidence tiers present.
+        levels_present = sorted(list({o.evidence_level for o in score_observations}))
 
-        exposure_score, exp_lineage = self._derive_cns_exposure_score(obs_list, normalized_params)
-        activity_score, act_lineage = self._derive_cns_activity_score(obs_list, normalized_params)
-        confidence_score, conf_lineage = self._derive_cns_translational_confidence(obs_list, levels_present)
+        # 3. Derive 3 canonical scores with full mathematical lineages.
+        unknowns: list[str] = []
+
+        exposure_score, exp_lineage = self._derive_cns_exposure_score(score_observations, normalized_params)
+        activity_score, act_lineage = self._derive_cns_activity_score(score_observations, normalized_params)
+        confidence_score, conf_lineage = self._derive_cns_translational_confidence(score_observations, levels_present)
 
         lineages = {
             "cns_exposure_score": exp_lineage,
@@ -133,7 +137,7 @@ class CNSIntelligenceEngine:
             evidence_levels_present=levels_present,
             clinical_cns_efficacy_inferred_solely_from_physicochemical=False,  # strictly False by invariant
             unknowns=unknowns,
-            evaluated_at=datetime.now(timezone.utc),
+            evaluated_at=datetime.now(UTC),
         )
 
     def get_benchmark_profile(self, asset_id: str) -> CNSIntelligenceProfile:
@@ -146,7 +150,7 @@ class CNSIntelligenceEngine:
         }
         return self.evaluate_asset(asset_id, asset_name=name_map.get(asset_id, asset_id))
 
-    def list_benchmark_profiles(self) -> List[CNSIntelligenceProfile]:
+    def list_benchmark_profiles(self) -> list[CNSIntelligenceProfile]:
         return [
             self.get_benchmark_profile("tucatinib"),
             self.get_benchmark_profile("zongertinib"),
@@ -155,7 +159,7 @@ class CNSIntelligenceEngine:
             self.get_benchmark_profile("poziotinib"),
         ]
 
-    def get_raw_observations_for_asset(self, asset_id: str) -> List[RawCNSObservation]:
+    def get_raw_observations_for_asset(self, asset_id: str) -> list[RawCNSObservation]:
         return list(self._canonical_observations.get(asset_id, []))
 
     def evaluate_intelligence(
@@ -163,9 +167,9 @@ class CNSIntelligenceEngine:
         asset_id: str,
         prediction_cutoff: date,
         *,
-        tenant_id: Optional[str] = None,
-        asset_name: Optional[str] = None,
-        custom_observations: Optional[List[RawCNSObservation]] = None,
+        tenant_id: str | None = None,
+        asset_name: str | None = None,
+        custom_observations: list[RawCNSObservation] | None = None,
         feature_store: Any | None = None,
         model_registry: Any | None = None,
     ) -> CNSIntelligence:
@@ -250,15 +254,16 @@ class CNSIntelligenceEngine:
             CNSParameterType.CNS_PROGRESSION,
             CNSParameterType.BRAIN_METASTASIS_RESPONSE,
         }
+        score_admissible = [item for item in admissible if item.confidence > 0.0]
         exposure_observations = [
-            item for item in admissible if item.parameter_type in exposure_types
+            item for item in score_admissible if item.parameter_type in exposure_types
         ]
         activity_observations = [
-            item for item in admissible if item.parameter_type in activity_types
+            item for item in score_admissible if item.parameter_type in activity_types
         ]
         metastasis_observations = [
             item
-            for item in admissible
+            for item in score_admissible
             if item.parameter_type == CNSParameterType.BRAIN_METASTASIS_RESPONSE
         ]
 
@@ -505,13 +510,13 @@ class CNSIntelligenceEngine:
 
     def _normalize_parameters(
         self,
-        observations: List[RawCNSObservation],
-    ) -> Dict[str, NormalizedCNSParameter]:
+        observations: list[RawCNSObservation],
+    ) -> dict[str, NormalizedCNSParameter]:
         """
         Normalizes empirical observations across species (Human > NHP > Rodent > in vitro)
         and experimental conditions (steady-state vs single-dose).
         """
-        normalized: Dict[str, NormalizedCNSParameter] = {}
+        normalized: dict[str, NormalizedCNSParameter] = {}
 
         # Species hierarchy for resolving best representative observation
         species_priority = {
@@ -523,7 +528,7 @@ class CNSIntelligenceEngine:
         }
 
         # Group by parameter type
-        grouped: Dict[CNSParameterType, List[RawCNSObservation]] = {}
+        grouped: dict[CNSParameterType, list[RawCNSObservation]] = {}
         for o in observations:
             grouped.setdefault(o.parameter_type, []).append(o)
 
@@ -572,9 +577,9 @@ class CNSIntelligenceEngine:
 
     def _derive_cns_exposure_score(
         self,
-        observations: List[RawCNSObservation],
-        normalized_params: Dict[str, NormalizedCNSParameter],
-    ) -> Tuple[float, CNSScoreLineage]:
+        observations: list[RawCNSObservation],
+        normalized_params: dict[str, NormalizedCNSParameter],
+    ) -> tuple[float, CNSScoreLineage]:
         """
         Derives CNS Exposure Score (0 - 100) strictly from:
         - Kp,uu (unbound partition coefficient across intact BBB): up to 40 pts
@@ -587,9 +592,9 @@ class CNSIntelligenceEngine:
         cu_param = normalized_params.get(CNSParameterType.UNBOUND_BRAIN_CONCENTRATION.value)
         bbb_param = normalized_params.get(CNSParameterType.BBB_PENETRATION.value)
 
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
         score = 0.0
 
         if not kp_uu_param and not kp_param and not cu_param and not bbb_param:
@@ -676,9 +681,9 @@ class CNSIntelligenceEngine:
 
     def _derive_cns_activity_score(
         self,
-        observations: List[RawCNSObservation],
-        normalized_params: Dict[str, NormalizedCNSParameter],
-    ) -> Tuple[float, CNSScoreLineage]:
+        observations: list[RawCNSObservation],
+        normalized_params: dict[str, NormalizedCNSParameter],
+    ) -> tuple[float, CNSScoreLineage]:
         """
         Derives CNS Activity Score (0 - 100).
         Strict Rule: NEVER infer clinical CNS efficacy solely from physicochemical properties.
@@ -689,9 +694,9 @@ class CNSIntelligenceEngine:
         has_animal_evidence = any(o.evidence_level == CNSEvidenceLevel.ANIMAL_EVIDENCE for o in observations)
         has_clinical_evidence = any(o.evidence_level == CNSEvidenceLevel.CLINICAL_CNS_EVIDENCE for o in observations)
 
-        used_ids: List[UUID] = []
-        inputs: Dict[str, Any] = {}
-        gaps: List[str] = []
+        used_ids: list[UUID] = []
+        inputs: dict[str, Any] = {}
+        gaps: list[str] = []
 
         # STRICT INVARIANT: If neither animal intracranial nor clinical evidence exists, CNS Activity Score MUST BE 0.0!
         if not has_animal_evidence and not has_clinical_evidence:
@@ -768,9 +773,9 @@ class CNSIntelligenceEngine:
 
     def _derive_cns_translational_confidence(
         self,
-        observations: List[RawCNSObservation],
-        levels_present: List[CNSEvidenceLevel],
-    ) -> Tuple[float, CNSScoreLineage]:
+        observations: list[RawCNSObservation],
+        levels_present: list[CNSEvidenceLevel],
+    ) -> tuple[float, CNSScoreLineage]:
         """
         Derives CNS Translational Confidence (0.0 - 1.0).
         Reflects highest evidentiary tier and concordance:
@@ -790,7 +795,7 @@ class CNSIntelligenceEngine:
                 evidence_gaps=["No CNS data points recorded."],
             )
 
-        gaps: List[str] = []
+        gaps: list[str] = []
         if CNSEvidenceLevel.CLINICAL_CNS_EVIDENCE in levels_present:
             conf = 0.95
             inputs = {"highest_tier": "CLINICAL_CNS_EVIDENCE", "tiers_count": len(levels_present)}
@@ -817,7 +822,7 @@ class CNSIntelligenceEngine:
     # Canonical Benchmark CNS Observations
     # ==============================================================================
 
-    def _load_canonical_benchmark_cns_observations(self) -> Dict[str, List[RawCNSObservation]]:
+    def _load_canonical_benchmark_cns_observations(self) -> dict[str, list[RawCNSObservation]]:
         """Preloads empirical benchmark CNS observations for canonical drug assets."""
         return {
             # 1. Tucatinib (Tukysa) — Gold Standard for HER2+ Active Brain Metastases
@@ -940,8 +945,9 @@ class CNSIntelligenceEngine:
                     raw_text_value="Brain-to-plasma ratio Kp = 0.42 in rodent pharmacokinetics",
                     normalized_value=0.42,
                     normalized_unit="ratio",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawCNSObservation(
                     asset_id="zongertinib",
@@ -952,8 +958,9 @@ class CNSIntelligenceEngine:
                     raw_text_value="Unbound brain partition coefficient Kp,uu = 0.38",
                     normalized_value=0.38,
                     normalized_unit="ratio",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawCNSObservation(
                     asset_id="zongertinib",
@@ -964,8 +971,9 @@ class CNSIntelligenceEngine:
                     raw_text_value="Unbound brain concentration Cu,brain = 8.2 nM (surpasses cellular mutant IC50 of 1.9 nM)",
                     normalized_value=8.2,
                     normalized_unit="nM",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawCNSObservation(
                     asset_id="zongertinib",
@@ -976,8 +984,9 @@ class CNSIntelligenceEngine:
                     raw_text_value="Papp = 18.5 x 10^-6 cm/s, Efflux Ratio = 1.6 (not a significant P-gp substrate)",
                     normalized_value=1.6,
                     normalized_unit="efflux_ratio",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawCNSObservation(
                     asset_id="zongertinib",
@@ -988,8 +997,9 @@ class CNSIntelligenceEngine:
                     raw_text_value="Intracranial tumor growth inhibition of 94.5% and significant survival gain in mouse models",
                     normalized_value=94.5,
                     normalized_unit="percent",
-                    source_citation="Wilding et al. Nature Cancer 2024; PMID:38718468",
-                    pmid="38718468",
+                    source_citation="Unverified development fixture; publication attribution invalidated pending source verification.",
+                    pmid=None,
+                    confidence=0.0,
                 ),
                 RawCNSObservation(
                     asset_id="zongertinib",

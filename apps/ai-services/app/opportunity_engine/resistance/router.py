@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List
 
 from fastapi import APIRouter, Query
 
@@ -45,8 +44,8 @@ def get_asset_resistance_intelligence(
     )
 
 
-@router.get("/benchmarks", response_model=List[ResistanceRiskProfile])
-def list_benchmark_resistance_profiles() -> List[ResistanceRiskProfile]:
+@router.get("/benchmarks", response_model=list[ResistanceRiskProfile])
+def list_benchmark_resistance_profiles() -> list[ResistanceRiskProfile]:
     """
     Returns resistance risk profiles for all canonical benchmark assets
     (Zongertinib, Tucatinib, Neratinib, Poziotinib, and OX-HER2-01).
@@ -73,11 +72,11 @@ def get_asset_resistance_profile(asset_id: str) -> ResistanceRiskProfile:
     return engine.get_asset_resistance_profile(asset_id)
 
 
-@router.get("/asset/{asset_id}/top-escapes", response_model=List[EscapeMechanism])
+@router.get("/asset/{asset_id}/top-escapes", response_model=list[EscapeMechanism])
 def get_top_escape_mechanisms(
     asset_id: str,
     limit: int = Query(default=5, ge=1, le=20, description="Maximum number of escape mechanisms to return"),
-) -> List[EscapeMechanism]:
+) -> list[EscapeMechanism]:
     """
     Returns top escape mechanisms ranked by clinical impact and frequency.
     """
@@ -85,8 +84,8 @@ def get_top_escape_mechanisms(
     return engine.get_top_escape_mechanisms(asset_id, limit=limit)
 
 
-@router.get("/asset/{asset_id}/interventions", response_model=List[PotentialIntervention])
-def get_potential_interventions(asset_id: str) -> List[PotentialIntervention]:
+@router.get("/asset/{asset_id}/interventions", response_model=list[PotentialIntervention])
+def get_potential_interventions(asset_id: str) -> list[PotentialIntervention]:
     """
     Returns actionable combination strategies, next-generation inhibitor switches,
     or prophylactic regimens to preempt or overcome resistance for this asset.

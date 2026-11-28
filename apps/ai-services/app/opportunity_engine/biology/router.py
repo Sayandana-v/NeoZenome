@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query
 
 from app.opportunity_engine.kg.engine import OncologyKnowledgeGraphEngine
 
@@ -26,8 +25,8 @@ def get_biology_engine() -> BiologyIntelligenceEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[BiologyIntelligenceProfile])
-def list_benchmark_biology_profiles() -> List[BiologyIntelligenceProfile]:
+@router.get("/benchmarks", response_model=list[BiologyIntelligenceProfile])
+def list_benchmark_biology_profiles() -> list[BiologyIntelligenceProfile]:
     """
     Returns evaluated biology intelligence profiles for all canonical benchmark assets
     (Zongertinib, Tucatinib, Poziotinib, Neratinib, and OX-HER2-01).
@@ -52,8 +51,8 @@ def get_asset_biology_profile(asset_id: str) -> BiologyIntelligenceProfile:
 @router.get("/intelligence/{asset_id}", response_model=BiologyIntelligence)
 def get_asset_biology_intelligence(
     asset_id: str,
-    prediction_cutoff: Optional[date] = Query(default=None),
-    tenant_id: Optional[str] = Query(default=None),
+    prediction_cutoff: date | None = Query(default=None),
+    tenant_id: str | None = Query(default=None),
 ) -> BiologyIntelligence:
     cutoff = prediction_cutoff or date.today()
     from app.ml.router import get_shared_ml_services
@@ -90,8 +89,8 @@ def evaluate_asset_biology(req: EvaluateAssetBiologyRequest) -> EvaluateAssetBio
     return EvaluateAssetBiologyResponse(profile=profile)
 
 
-@router.get("/observations/{asset_id}", response_model=List[RawBiologicalObservation])
-def get_raw_observations(asset_id: str) -> List[RawBiologicalObservation]:
+@router.get("/observations/{asset_id}", response_model=list[RawBiologicalObservation])
+def get_raw_observations(asset_id: str) -> list[RawBiologicalObservation]:
     """
     Retrieves the raw empirical biological observations (IC50s, selectivity ratios,
     CRISPR dependencies, animal TGI, clinical ORR) stored for an asset.

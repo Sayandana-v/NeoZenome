@@ -1,5 +1,10 @@
 import * as React from "react"
 
+type MolstarViewerHandle = {
+  loadPdb: (url: string) => unknown
+  loadStructureFromData: (data: string, format: string) => unknown
+}
+
 export interface DockingViewerProps {
   pdbUrl?: string
   structureData?: string
@@ -11,17 +16,13 @@ export function DockingViewer({ pdbUrl, structureData, width = "100%", height = 
   const viewerRef = React.useRef<HTMLDivElement>(null)
 
   React.useEffect(() => {
-    let viewer: any;
-    
+    let viewer: MolstarViewerHandle | undefined
+
     const initViewer = async () => {
-      // Dynamic import to avoid SSR issues if used in Next.js without next/dynamic
       if (typeof window !== "undefined") {
         try {
-          // Initialize Molstar viewer
-          // Note: Molstar requires a bit more complex setup in a real app, this is a placeholder wrapper structure
-          // to show where the initialization logic would go.
           const { Viewer } = await import("molstar/build/viewer/molstar")
-          
+
           if (viewerRef.current) {
             viewer = new Viewer(viewerRef.current, {
               layoutIsExpanded: false,
@@ -30,12 +31,12 @@ export function DockingViewer({ pdbUrl, structureData, width = "100%", height = 
               layoutShowSequence: true,
               layoutShowLog: false,
               layoutShowLeftPanel: true,
-            })
-            
+            }) as unknown as MolstarViewerHandle
+
             if (pdbUrl) {
               viewer.loadPdb(pdbUrl)
             } else if (structureData) {
-              viewer.loadStructureFromData(structureData, 'pdb')
+              viewer.loadStructureFromData(structureData, "pdb")
             }
           }
         } catch (e) {
@@ -43,7 +44,7 @@ export function DockingViewer({ pdbUrl, structureData, width = "100%", height = 
         }
       }
     }
-    
+
     initViewer()
 
     return () => {

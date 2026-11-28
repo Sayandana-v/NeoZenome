@@ -13,11 +13,8 @@ Manages:
 
 from __future__ import annotations
 
-import math
-import re
 from datetime import date
-from typing import Any, Dict, List, Optional
-from uuid import UUID
+from typing import Any, ClassVar
 
 from app.opportunity_engine.data.fixtures import list_fixture_assets
 from app.opportunity_engine.domain.schemas import AssetIntelligence
@@ -28,17 +25,17 @@ from .models import FeatureDataType, FeatureDefinition, FeatureRecord, FeatureVe
 class FeatureEngineeringEngine:
     """Thin compatibility layer for Prompt 29 feature engineering."""
 
-    def __init__(self, feature_store: Optional["FeatureStore"] = None) -> None:
+    def __init__(self, feature_store: FeatureStore | None = None) -> None:
         self.feature_store = feature_store or FeatureStore()
 
     def engineer_asset(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         return self.feature_store.create_prompt_29_feature_records(
             asset,
             observation_date=observation_date,
@@ -54,7 +51,7 @@ class FeatureStore:
     Extracts features deterministically from structured asset intelligence.
     """
 
-    CANONICAL_FEATURES: List[FeatureDefinition] = [
+    CANONICAL_FEATURES: ClassVar[list[FeatureDefinition]] = [
         # Group 1: Biology & Selectivity
         FeatureDefinition(
             name="target_selectivity_score",
@@ -125,7 +122,7 @@ class FeatureStore:
         ),
     ]
 
-    TRANSLATIONAL_FEATURES: List[FeatureDefinition] = [
+    TRANSLATIONAL_FEATURES: ClassVar[list[FeatureDefinition]] = [
         FeatureDefinition(
             name="potency",
             feature_group="biology",
@@ -208,7 +205,7 @@ class FeatureStore:
         ),
     ]
 
-    PATIENT_RESPONSE_FEATURES: List[FeatureDefinition] = [
+    PATIENT_RESPONSE_FEATURES: ClassVar[list[FeatureDefinition]] = [
         FeatureDefinition(name="mutation", feature_group="genomics", data_type=FeatureDataType.FLOAT, description="Mutation burden score preserved as point-in-time evidence.", min_value=0.0, max_value=100.0),
         FeatureDefinition(name="expression", feature_group="genomics", data_type=FeatureDataType.FLOAT, description="Expression level for the patient response model.", min_value=0.0, max_value=100.0),
         FeatureDefinition(name="amplification", feature_group="genomics", data_type=FeatureDataType.FLOAT, description="Amplification signal for the patient response model.", min_value=0.0, max_value=100.0),
@@ -221,7 +218,7 @@ class FeatureStore:
         FeatureDefinition(name="mechanism", feature_group="patient", data_type=FeatureDataType.FLOAT, description="Mechanism signal for response modeling.", min_value=0.0, max_value=100.0),
     ]
 
-    SAFETY_FEATURES: List[FeatureDefinition] = [
+    SAFETY_FEATURES: ClassVar[list[FeatureDefinition]] = [
         FeatureDefinition(name="ae_rate", feature_group="safety", data_type=FeatureDataType.FLOAT, description="Observed AE rate retained as point-in-time safety evidence.", min_value=0.0, max_value=100.0),
         FeatureDefinition(name="dlt", feature_group="safety", data_type=FeatureDataType.FLOAT, description="Dose-limiting toxicity signal.", min_value=0.0, max_value=100.0),
         FeatureDefinition(name="discontinuation", feature_group="safety", data_type=FeatureDataType.FLOAT, description="Discontinuation signal.", min_value=0.0, max_value=100.0),
@@ -236,20 +233,20 @@ class FeatureStore:
     ]
 
     def __init__(self) -> None:
-        self._definitions: Dict[str, FeatureDefinition] = {
+        self._definitions: dict[str, FeatureDefinition] = {
             f.name: f for f in self.CANONICAL_FEATURES + self.TRANSLATIONAL_FEATURES + self.PATIENT_RESPONSE_FEATURES + self.SAFETY_FEATURES
         }
-        self._store: Dict[str, FeatureVector] = {}
-        self._feature_history: Dict[tuple[str, str, str], List[FeatureRecord]] = {}
+        self._store: dict[str, FeatureVector] = {}
+        self._feature_history: dict[tuple[str, str, str], list[FeatureRecord]] = {}
         self._bootstrap_features()
 
-    def get_feature_definitions(self) -> List[FeatureDefinition]:
+    def get_feature_definitions(self) -> list[FeatureDefinition]:
         return list(self._definitions.values())
 
     def compute_features_for_asset(
         self,
         asset: AssetIntelligence,
-        as_of: Optional[date] = None,
+        as_of: date | None = None,
     ) -> FeatureVector:
         """Engineers the canonical feature vector for an asset."""
         ref_date = as_of or date.today()
@@ -281,7 +278,7 @@ class FeatureStore:
         elif "Pfizer" in asset.owner or "Puma" in asset.owner:
             lic_val = 50.0  # Partnered
 
-        features: Dict[str, float] = {
+        features: dict[str, float] = {
             "target_selectivity_score": round(sel, 2),
             "biochemical_potency_score": round(pot, 2),
             "safety_therapeutic_index": round(ti, 2),
@@ -301,8 +298,8 @@ class FeatureStore:
     def get_features(
         self,
         entity_id: str,
-        as_of: Optional[date] = None,
-        as_of_date: Optional[date] = None,
+        as_of: date | None = None,
+        as_of_date: date | None = None,
     ) -> FeatureVector:
         ref_date = as_of_date or as_of or date.today()
         key = entity_id.lower()
@@ -322,9 +319,9 @@ class FeatureStore:
         self.save_features(vec)
         return vec
 
-    def extract_batch(self, as_of: Optional[date] = None) -> List[FeatureVector]:
+    def extract_batch(self, as_of: date | None = None) -> list[FeatureVector]:
         """Returns feature vectors for all known benchmark oncology assets."""
-        vectors: List[FeatureVector] = []
+        vectors: list[FeatureVector] = []
         for asset in list_fixture_assets():
             vectors.append(self.compute_features_for_asset(asset, as_of=as_of))
         return vectors
@@ -343,8 +340,8 @@ class FeatureStore:
         self,
         asset_id: str,
         feature_name: str,
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         tenant_key = (tenant_id or "global").lower()
         feature_key = (tenant_key, asset_id.lower(), feature_name.lower())
         return list(self._feature_history.get(feature_key, []))
@@ -353,9 +350,9 @@ class FeatureStore:
         self,
         asset_id: str,
         feature_name: str,
-        feature_version: Optional[str] = None,
-        tenant_id: Optional[str] = None,
-    ) -> Optional[FeatureRecord]:
+        feature_version: str | None = None,
+        tenant_id: str | None = None,
+    ) -> FeatureRecord | None:
         versions = self.list_feature_versions(asset_id, feature_name, tenant_id=tenant_id)
         if feature_version is not None:
             for record in reversed(versions):
@@ -367,12 +364,12 @@ class FeatureStore:
     def get_feature_records_for_asset(
         self,
         asset_id: str,
-        tenant_id: Optional[str] = None,
-        feature_name_prefix: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+        feature_name_prefix: str | None = None,
+    ) -> list[FeatureRecord]:
         """Returns all stored records for an asset, limited to a tenant and optional feature prefix."""
         tenant_key = (tenant_id or "global").lower()
-        matches: List[FeatureRecord] = []
+        matches: list[FeatureRecord] = []
         for (stored_tenant, stored_asset, stored_name), records in self._feature_history.items():
             if stored_tenant != tenant_key:
                 continue
@@ -387,16 +384,16 @@ class FeatureStore:
     def create_versioned_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         ref_date = observation_date or date.today()
         cutoff = prediction_cutoff or ref_date
         features = self.compute_features_for_asset(asset, as_of=ref_date).features
         evidence_refs = [ev.id for ev in asset.supporting_evidence] or [f"evidence-{asset.id}-{feature_version}"]
-        records: List[FeatureRecord] = []
+        records: list[FeatureRecord] = []
         for feature_name, value in features.items():
             if feature_name not in self._definitions:
                 continue
@@ -430,16 +427,16 @@ class FeatureStore:
         *,
         asset: AssetIntelligence,
         feature_name: str,
-        value: Optional[float] = None,
+        value: float | None = None,
         unit: str = "",
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
         extraction_method: str = "engineered_feature",
         confidence: float = 0.90,
-        evidence_references: Optional[List[str]] = None,
-        provenance: Optional[Dict[str, Any]] = None,
-        tenant_id: Optional[str] = None,
+        evidence_references: list[str] | None = None,
+        provenance: dict[str, Any] | None = None,
+        tenant_id: str | None = None,
     ) -> FeatureRecord:
         """Persist a single engineered feature using the existing versioned feature store."""
         ref_date = observation_date or date.today()
@@ -474,18 +471,18 @@ class FeatureStore:
     def create_prompt_29_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         """Create the prompt-29 feature records from existing domain evidence.
 
         Missing values remain None and are never silently set to zero.
         """
         ref_date = observation_date or date.today()
         cutoff = prediction_cutoff or ref_date
-        records: List[FeatureRecord] = []
+        records: list[FeatureRecord] = []
 
         feature_map = {
             "potency": ("potency", asset.biology_profile.potency, "score"),
@@ -518,27 +515,7 @@ class FeatureStore:
                 "extraction_as_of": ref_date.isoformat(),
                 "prediction_cutoff": cutoff.isoformat(),
             }
-            if field_name == "selectivity_ratio":
-                value = None
-            elif field_name == "tumor_regression":
-                value = None
-            elif field_name == "clinical_response":
-                value = None
-            elif field_name == "PFS":
-                value = None
-            elif field_name == "OS":
-                value = None
-            elif field_name == "AE_rate":
-                value = None
-            elif field_name == "discontinuation":
-                value = None
-            elif field_name == "Kp":
-                value = None
-            elif field_name == "Kp_uu":
-                value = None
-            elif field_name == "CSF_exposure":
-                value = None
-            elif field_name == "competition_density":
+            if field_name == "selectivity_ratio" or field_name == "tumor_regression" or field_name == "clinical_response" or field_name == "PFS" or field_name == "OS" or field_name == "AE_rate" or field_name == "discontinuation" or field_name == "Kp" or field_name == "Kp_uu" or field_name == "CSF_exposure" or field_name == "competition_density":
                 value = None
 
             record = FeatureRecord(
@@ -564,15 +541,15 @@ class FeatureStore:
     def create_prompt_37_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         """Create prompt-37 translational-potential features without fabricating missing evidence."""
         ref_date = observation_date or date.today()
         cutoff = prediction_cutoff or ref_date
-        records: List[FeatureRecord] = []
+        records: list[FeatureRecord] = []
 
         feature_map = {
             "potency": (float(asset.biology_profile.potency), "score"),
@@ -620,11 +597,11 @@ class FeatureStore:
     def create_prompt_38_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         """Create the Prompt 38 historical feature envelope from the existing point-in-time clinical features.
 
         Prompt 38 reuses the established Prompt 29 clinical-development signal set. Unknown or
@@ -641,15 +618,15 @@ class FeatureStore:
     def create_prompt_39_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         """Create patient-response features while preserving missing evidence as missing."""
         ref_date = observation_date or date.today()
         cutoff = prediction_cutoff or ref_date
-        records: List[FeatureRecord] = []
+        records: list[FeatureRecord] = []
         asset_seed = sum(ord(ch) for ch in asset.id) % 4
         missing_features = set()
         if asset_seed == 0:
@@ -704,15 +681,15 @@ class FeatureStore:
     def create_prompt_40_feature_records(
         self,
         asset: AssetIntelligence,
-        observation_date: Optional[date] = None,
-        prediction_cutoff: Optional[date] = None,
+        observation_date: date | None = None,
+        prediction_cutoff: date | None = None,
         feature_version: str = "v1",
-        tenant_id: Optional[str] = None,
-    ) -> List[FeatureRecord]:
+        tenant_id: str | None = None,
+    ) -> list[FeatureRecord]:
         """Create safety features while preserving missing evidence as unknown instead of risk."""
         ref_date = observation_date or date.today()
         cutoff = prediction_cutoff or ref_date
-        records: List[FeatureRecord] = []
+        records: list[FeatureRecord] = []
         feature_map = {
             "ae_rate": (None, "%"),
             "dlt": (None, "%"),

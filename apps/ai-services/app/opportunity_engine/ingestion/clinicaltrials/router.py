@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
@@ -17,20 +18,20 @@ _service = ClinicalTrialsIngestionService()
 
 
 class BatchTrialIngestRequest(BaseModel):
-    trials: List[ClinicalTrialRecord]
-    as_of_date: Optional[date] = None
+    trials: list[ClinicalTrialRecord]
+    as_of_date: date | None = None
 
 
 class BatchTrialIngestResponse(BaseModel):
     total_submitted: int
     total_ingested: int
-    trials: List[ClinicalTrialRecord]
+    trials: list[ClinicalTrialRecord]
 
 
 @router.post("/trial", response_model=ClinicalTrialRecord)
 def ingest_trial_route(
     trial: ClinicalTrialRecord,
-    as_of_date: Optional[date] = Query(None, description="Temporal observation date of the trial snapshot"),
+    as_of_date: date | None = Query(None, description="Temporal observation date of the trial snapshot"),
 ) -> ClinicalTrialRecord:
     """
     Ingests or updates a ClinicalTrials.gov record. Captures NCT, title, sponsor,
@@ -67,11 +68,11 @@ def get_trial_route(nct_id: str) -> ClinicalTrialRecord:
     return trial
 
 
-@router.get("/{nct_id}/history", response_model=List[TrialStatusHistory])
+@router.get("/{nct_id}/history", response_model=list[TrialStatusHistory])
 def get_trial_history_route(
     nct_id: str,
-    cutoff_date: Optional[date] = Query(None, description="Optional temporal cutoff date for historical zero-leakage evaluation"),
-) -> List[TrialStatusHistory]:
+    cutoff_date: date | None = Query(None, description="Optional temporal cutoff date for historical zero-leakage evaluation"),
+) -> list[TrialStatusHistory]:
     """
     Retrieves chronological status and protocol transition history for a trial,
     or historical status as of a cutoff date.
@@ -96,8 +97,8 @@ def get_trial_resolutions_route(nct_id: str) -> TrialResolutionSummary:
     return res
 
 
-@router.get("/{nct_id}/results", response_model=Dict[str, Any])
-def get_trial_results_route(nct_id: str) -> Dict[str, Any]:
+@router.get("/{nct_id}/results", response_model=dict[str, Any])
+def get_trial_results_route(nct_id: str) -> dict[str, Any]:
     """Retrieves clinical outcomes, adverse events, endpoints, and results summary."""
     trial = _service.get_trial(nct_id)
     if not trial:

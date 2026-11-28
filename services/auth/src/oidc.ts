@@ -1,4 +1,4 @@
-import crypto from "crypto";
+﻿import crypto from "crypto";
 import { dbPool } from "./auth.js";
 import { logInfo, logWarn } from "./logger.js";
 import { encryptSecret, decryptSecret, EncryptedSecret, getActiveKeyVersion } from "./crypto.js";
@@ -384,13 +384,10 @@ function validateRegistrationMetadata(metadata: any) {
 }
 
 function makeRegistrationUri(clientId: string) {
-  // Use service base URL from config if available
-  try {
-    const base = (require('./config.js').config as any).betterAuthUrl.replace(/\/$/, '');
-    return `${base}/oidc/registration/${clientId}`;
-  } catch (_) {
-    return `/api/v1/auth/oidc/registration/${clientId}`;
-  }
+  const base = config.betterAuthUrl?.replace(/\/$/, '');
+  return base
+    ? `${base}/oidc/registration/${clientId}`
+    : `/api/v1/auth/oidc/registration/${clientId}`;
 }
 
 export async function createDynamicClient(organizationId: string, metadata: any): Promise<DynamicClient> {
@@ -522,11 +519,11 @@ export async function validateRegistrationAccessToken(organizationId: string, cl
     const key = `regtoken:used:${organizationId}:${clientId}:${c.registration_access_token}`;
     const setRes = await redis.set(key, '1', { NX: true, EX: 5 });
     if (!setRes) {
-      // token was used very recently — treat as potential replay
+      // token was used very recently â€” treat as potential replay
       return false;
     }
   } catch (e) {
-    // if redis unavailable, continue — best-effort
+    // if redis unavailable, continue â€” best-effort
   }
 
   // update last-used timestamp
@@ -571,4 +568,5 @@ export async function revokeRegistrationAccessToken(organizationId: string, clie
   settings.oidc_dynamic_clients = clients;
   await saveOrganizationSettings(organizationId, settings);
 }
+
 

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -65,24 +65,24 @@ class RawCNSObservation(BaseModel):
 
     id: UUID = Field(default_factory=uuid4)
     asset_id: str
-    tenant_id: Optional[str] = None
+    tenant_id: str | None = None
     parameter_type: CNSParameterType
     evidence_level: CNSEvidenceLevel
     species: CNSSpecies
-    experimental_condition: Optional[str] = Field(
+    experimental_condition: str | None = Field(
         default=None,
         description="e.g. steady_state_oral, single_dose_iv, rano_bm_her2climb, mdck_mdr1_transwell",
     )
     raw_text_value: str
     normalized_value: float
-    normalized_unit: Optional[str] = None
+    normalized_unit: str | None = None
     source_citation: str
-    source_url: Optional[str] = None
-    pmid: Optional[str] = None
-    nct_id: Optional[str] = None
+    source_url: str | None = None
+    pmid: str | None = None
+    nct_id: str | None = None
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    observation_date: Optional[date] = None
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    observation_date: date | None = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -98,8 +98,8 @@ class NormalizedCNSParameter(BaseModel):
     normalized_unit: str
     evidence_level: CNSEvidenceLevel
     species: CNSSpecies
-    raw_observation_ids: List[UUID] = Field(default_factory=list)
-    citations: List[str] = Field(default_factory=list)
+    raw_observation_ids: list[UUID] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
     interpretation: str
 
 
@@ -109,11 +109,11 @@ class CNSScoreLineage(BaseModel):
 
     score_name: str
     formula: str
-    inputs: Dict[str, Any]
-    raw_observation_ids: List[UUID] = Field(default_factory=list)
+    inputs: dict[str, Any]
+    raw_observation_ids: list[UUID] = Field(default_factory=list)
     calculated_value: float
-    evidence_level_contributions: Dict[str, float] = Field(default_factory=dict)
-    evidence_gaps: List[str] = Field(default_factory=list)
+    evidence_level_contributions: dict[str, float] = Field(default_factory=dict)
+    evidence_gaps: list[str] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -141,24 +141,24 @@ class CNSIntelligenceProfile(BaseModel):
     cns_translational_confidence: float = Field(ge=0.0, le=1.0, description="Translational concordance and evidence certainty")
 
     # Normalized Parameters across all 10 captured properties
-    normalized_parameters: Dict[str, NormalizedCNSParameter] = Field(default_factory=dict)
+    normalized_parameters: dict[str, NormalizedCNSParameter] = Field(default_factory=dict)
 
     # Raw Underlying Evidence Observations
-    raw_observations: List[RawCNSObservation] = Field(default_factory=list)
+    raw_observations: list[RawCNSObservation] = Field(default_factory=list)
 
     # Formula Provenance Lineages
-    lineages: Dict[str, CNSScoreLineage] = Field(default_factory=dict)
+    lineages: dict[str, CNSScoreLineage] = Field(default_factory=dict)
 
     # Evidence Level Distribution
-    evidence_levels_present: List[CNSEvidenceLevel] = Field(default_factory=list)
+    evidence_levels_present: list[CNSEvidenceLevel] = Field(default_factory=list)
 
     # Invariant Flag & Explicit Unknowns
     clinical_cns_efficacy_inferred_solely_from_physicochemical: bool = Field(
         default=False,
         description="Strictly False by design. Invariant: clinical efficacy cannot be inferred solely from physicochemical/in vitro metrics.",
     )
-    unknowns: List[str] = Field(default_factory=list)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    unknowns: list[str] = Field(default_factory=list)
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -167,8 +167,8 @@ class CNSIntelligenceProfile(BaseModel):
 
 class EvaluateAssetCNSRequest(BaseModel):
     asset_id: str
-    asset_name: Optional[str] = None
-    custom_observations: Optional[List[RawCNSObservation]] = None
+    asset_name: str | None = None
+    custom_observations: list[RawCNSObservation] | None = None
 
 
 class EvaluateAssetCNSResponse(BaseModel):

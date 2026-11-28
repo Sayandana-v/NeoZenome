@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -64,7 +64,7 @@ class ObservedClinicalOutcome(BaseModel):
 
     id: UUID = Field(default_factory=uuid4)
     trial_id: str = Field(description="e.g. NCT02614794, NCT04886804")
-    tenant_id: Optional[str] = None
+    tenant_id: str | None = None
     trial_title: str
     phase: ClinicalStage
     sample_size: int
@@ -72,25 +72,25 @@ class ObservedClinicalOutcome(BaseModel):
     biomarker_status: str
 
     # Key Efficacy Endpoints
-    orr_pct: Optional[float] = Field(default=None, description="Objective Response Rate (%)")
-    cr_pct: Optional[float] = Field(default=None, description="Complete Response Rate (%)")
-    dor_months: Optional[float] = Field(default=None, description="Median Duration of Response (months)")
-    pfs_months: Optional[float] = Field(default=None, description="Median Progression-Free Survival (months)")
-    pfs_hazard_ratio: Optional[float] = Field(default=None, description="PFS Hazard Ratio vs comparator")
-    os_months: Optional[float] = Field(default=None, description="Median Overall Survival (months)")
-    os_hazard_ratio: Optional[float] = Field(default=None, description="OS Hazard Ratio vs comparator")
-    cbr_pct: Optional[float] = Field(default=None, description="Clinical Benefit Rate / Disease Control Rate (%)")
+    orr_pct: float | None = Field(default=None, description="Objective Response Rate (%)")
+    cr_pct: float | None = Field(default=None, description="Complete Response Rate (%)")
+    dor_months: float | None = Field(default=None, description="Median Duration of Response (months)")
+    pfs_months: float | None = Field(default=None, description="Median Progression-Free Survival (months)")
+    pfs_hazard_ratio: float | None = Field(default=None, description="PFS Hazard Ratio vs comparator")
+    os_months: float | None = Field(default=None, description="Median Overall Survival (months)")
+    os_hazard_ratio: float | None = Field(default=None, description="OS Hazard Ratio vs comparator")
+    cbr_pct: float | None = Field(default=None, description="Clinical Benefit Rate / Disease Control Rate (%)")
 
     # Safety & Tolerability
-    grade_3_plus_ae_pct: Optional[float] = Field(default=None, description="Grade 3+ Adverse Event Rate (%)")
-    treatment_discontinuation_pct: Optional[float] = Field(default=None, description="Discontinuation Rate due to AEs (%)")
-    dose_reduction_pct: Optional[float] = Field(default=None, description="Dose Reduction Rate (%)")
+    grade_3_plus_ae_pct: float | None = Field(default=None, description="Grade 3+ Adverse Event Rate (%)")
+    treatment_discontinuation_pct: float | None = Field(default=None, description="Discontinuation Rate due to AEs (%)")
+    dose_reduction_pct: float | None = Field(default=None, description="Dose Reduction Rate (%)")
 
     # Adjudication & Provenance
     endpoint_review: EndpointReviewType = EndpointReviewType.INVESTIGATOR_ASSESSED
     source_citation: str
-    pmid: Optional[str] = None
-    reported_date: Optional[date] = None
+    pmid: str | None = None
+    reported_date: date | None = None
 
 
 class ClinicalModelPrediction(BaseModel):
@@ -103,11 +103,11 @@ class ClinicalModelPrediction(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     parameter: str = Field(description="e.g. Phase II -> III Transition, Probability of Regulatory Approval, Predicted PFS HR")
     predicted_value: float
-    confidence_interval_low: Optional[float] = None
-    confidence_interval_high: Optional[float] = None
+    confidence_interval_low: float | None = None
+    confidence_interval_high: float | None = None
     model_name: str = "Bayesian Oncology Transition Model v2.4"
     calibration_methodology: str = "Historical contemporary oncology benchmark calibrated"
-    prediction_date: Optional[date] = None
+    prediction_date: date | None = None
 
 
 class ClinicalExpertInterpretation(BaseModel):
@@ -119,7 +119,7 @@ class ClinicalExpertInterpretation(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     topic: str = Field(description="e.g. Dose Optimization & Project Optimus, Endpoint Quality, Competitive Position")
     consensus_view: str
-    regulatory_precedent: Optional[str] = None
+    regulatory_precedent: str | None = None
     clinician_summary: str
     expert_source: str = "Oncology Clinical Advisory Consensus"
 
@@ -132,13 +132,13 @@ class TrialDesignEvaluation(BaseModel):
     design_type: TrialDesignType
     enrollment_count: int
     sample_size_adequate: bool
-    comparator_arm: Optional[str] = None
+    comparator_arm: str | None = None
     blinding_method: str = "Open-Label"
     project_optimus_compliant: bool = True
     randomized_dose_optimization: bool = False
     biomarker_prospective: bool = True
     adjudication: EndpointReviewType = EndpointReviewType.BLINDED_INDEPENDENT_CENTRAL_REVIEW
-    execution_flags: List[str] = Field(default_factory=list)
+    execution_flags: list[str] = Field(default_factory=list)
 
 
 class ClinicalScoreLineage(BaseModel):
@@ -147,10 +147,10 @@ class ClinicalScoreLineage(BaseModel):
 
     score_name: str
     formula: str
-    inputs: Dict[str, Any]
-    observed_outcome_ids: List[UUID] = Field(default_factory=list)
+    inputs: dict[str, Any]
+    observed_outcome_ids: list[UUID] = Field(default_factory=list)
     calculated_value: float
-    evidence_gaps: List[str] = Field(default_factory=list)
+    evidence_gaps: list[str] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -184,17 +184,17 @@ class ClinicalDevelopmentProfile(BaseModel):
     evidence_confidence: float = Field(ge=0.0, le=1.0, description="Statistical & methodological certainty score")
 
     # Evaluated Trial Designs
-    trials_evaluated: List[TrialDesignEvaluation] = Field(default_factory=list)
+    trials_evaluated: list[TrialDesignEvaluation] = Field(default_factory=list)
 
     # 4 Strictly Separated Epistemic Collections
-    observed_clinical_outcomes: List[ObservedClinicalOutcome] = Field(default_factory=list)
-    model_predictions: List[ClinicalModelPrediction] = Field(default_factory=list)
-    expert_interpretations: List[ClinicalExpertInterpretation] = Field(default_factory=list)
-    unknowns: List[str] = Field(default_factory=list)
+    observed_clinical_outcomes: list[ObservedClinicalOutcome] = Field(default_factory=list)
+    model_predictions: list[ClinicalModelPrediction] = Field(default_factory=list)
+    expert_interpretations: list[ClinicalExpertInterpretation] = Field(default_factory=list)
+    unknowns: list[str] = Field(default_factory=list)
 
     # Mathematical Formula Lineages
-    lineages: Dict[str, ClinicalScoreLineage] = Field(default_factory=dict)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    lineages: dict[str, ClinicalScoreLineage] = Field(default_factory=dict)
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -203,8 +203,8 @@ class ClinicalDevelopmentProfile(BaseModel):
 
 class EvaluateAssetClinicalRequest(BaseModel):
     asset_id: str
-    asset_name: Optional[str] = None
-    custom_outcomes: Optional[List[ObservedClinicalOutcome]] = None
+    asset_name: str | None = None
+    custom_outcomes: list[ObservedClinicalOutcome] | None = None
 
 
 class EvaluateAssetClinicalResponse(BaseModel):

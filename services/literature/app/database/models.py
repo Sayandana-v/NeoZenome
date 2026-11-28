@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
 from typing import Any, Literal
@@ -26,8 +26,8 @@ class IngestionJobState(BaseModel):
     source: str
     query: str
     status: JobStatus = "pending"
-    created_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
-    updated_at: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
+    updated_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
     attempts: int = 0
     max_retries: int = 3
     error: str | None = None
@@ -35,7 +35,7 @@ class IngestionJobState(BaseModel):
 
     def transition(self, new_status: JobStatus, error: str | None = None, result: dict[str, Any] | None = None) -> None:
         self.status = new_status
-        self.updated_at = datetime.now(timezone.utc).isoformat()
+        self.updated_at = datetime.now(UTC).isoformat()
         if error:
             self.error = error
         if result:

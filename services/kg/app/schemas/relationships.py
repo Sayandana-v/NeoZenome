@@ -1,6 +1,6 @@
-from uuid import UUID
-from typing import Optional
 from datetime import datetime
+from uuid import UUID
+
 from pydantic import BaseModel, Field, field_validator
 
 VALID_RELATIONSHIP_TYPES = {
@@ -13,9 +13,9 @@ class RelationshipCreate(BaseModel):
     from_node_id: UUID
     to_node_id: UUID
     type: str
-    id: Optional[UUID] = None
-    evidence: Optional[str] = None
-    confidence: Optional[float] = Field(
+    id: UUID | None = None
+    evidence: str | None = None
+    confidence: float | None = Field(
         None,
         ge=0.0,
         le=1.0,
@@ -27,14 +27,14 @@ class RelationshipCreate(BaseModel):
             "is accepted but logged for review, not silently trusted."
         ),
     )
-    source: Optional[str] = None
-    created_at: Optional[datetime] = None
+    source: str | None = None
+    created_at: datetime | None = None
 
     @field_validator("type")
     @classmethod
     def validate_type(cls, v: str) -> str:
         if v not in VALID_RELATIONSHIP_TYPES:
-            raise ValueError(f"Invalid relationship type: '{v}'. Must be one of: {sorted(list(VALID_RELATIONSHIP_TYPES))}")
+            raise ValueError(f"Invalid relationship type: '{v}'. Must be one of: {sorted(VALID_RELATIONSHIP_TYPES)}")
         return v
 
 class RelationshipResponse(BaseModel):
@@ -42,11 +42,11 @@ class RelationshipResponse(BaseModel):
     from_node_id: UUID
     to_node_id: UUID
     type: str
-    evidence: Optional[str] = None
-    confidence: Optional[float] = None
-    source: Optional[str] = None
+    evidence: str | None = None
+    confidence: float | None = None
+    source: str | None = None
     created_at: datetime
-    version: Optional[int] = None
+    version: int | None = None
 
 class RelationshipListResponse(BaseModel):
     relationships: list[RelationshipResponse]

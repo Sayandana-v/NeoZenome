@@ -1,8 +1,7 @@
-import json
-from uuid import UUID
-from datetime import datetime
-from typing import Any, Optional, Dict, List
+from typing import Any
+
 from neo4j import AsyncTransaction
+
 from app.core.neo4j_security import Neo4jScope, require_scope
 
 
@@ -51,14 +50,14 @@ async def create_node(
     label: str,
     node_id: str,
     name: str,
-    description: Optional[str],
-    source: Optional[str],
+    description: str | None,
+    source: str | None,
     metadata_json: str,
     created_at: str,
     updated_at: str,
     version: int,
     scope: Neo4jScope
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     query = f"""
     CREATE (n:{label} {{
         id: $id,
@@ -93,7 +92,7 @@ async def create_node(
         raise RuntimeError("Failed to create node")
     return dict(record["n"].items()) | {"label": record["label"]}
 
-async def get_node(tx: AsyncTransaction, node_id: str, max_version: int, scope: Neo4jScope) -> Optional[Dict[str, Any]]:
+async def get_node(tx: AsyncTransaction, node_id: str, max_version: int, scope: Neo4jScope) -> dict[str, Any] | None:
     query = f"""
     MATCH (n)
         WHERE n.id = $id AND (n.version IS NULL OR n.version <= $max_version)
@@ -109,17 +108,17 @@ async def get_node(tx: AsyncTransaction, node_id: str, max_version: int, scope: 
 async def update_node(
     tx: AsyncTransaction,
     node_id: str,
-    name: Optional[str],
-    description: Optional[str],
-    source: Optional[str],
-    metadata_json: Optional[str],
+    name: str | None,
+    description: str | None,
+    source: str | None,
+    metadata_json: str | None,
     updated_at: str,
     max_version: int,
     scope: Neo4jScope
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     # Dynamic SET construction to avoid overwriting with nulls if patch updates are partial
     set_clauses = ["n.updated_at = $updated_at"]
-    params: Dict[str, Any] = {"id": node_id, "updated_at": updated_at, "max_version": max_version}
+    params: dict[str, Any] = {"id": node_id, "updated_at": updated_at, "max_version": max_version}
     
     if name is not None:
         set_clauses.append("n.name = $name")
@@ -163,11 +162,11 @@ async def delete_node(tx: AsyncTransaction, node_id: str, max_version: int, scop
 async def list_nodes(
     tx: AsyncTransaction,
     max_version: int,
-    label: Optional[str] = None,
+    label: str | None = None,
     page: int = 1,
     size: int = 20,
     scope: Neo4jScope | None = None
-) -> tuple[List[Dict[str, Any]], int]:
+) -> tuple[list[dict[str, Any]], int]:
     scope = require_scope(scope)
     skip = (page - 1) * size
     label_clause = f":{label}" if label else ""
@@ -206,14 +205,14 @@ async def create_relationship(
     to_node_id: str,
     relationship_type: str,
     rel_id: str,
-    evidence: Optional[str],
-    confidence: Optional[float],
-    source: Optional[str],
+    evidence: str | None,
+    confidence: float | None,
+    source: str | None,
     created_at: str,
     version: int,
     max_version: int,
     scope: Neo4jScope
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     query = f"""
         MATCH (from) WHERE from.id = $from_node_id AND (from.version IS NULL OR from.version <= $max_version)
             AND ($system_scope OR (coalesce(from.visibility, 'global') = 'global' OR coalesce(from.organization_id, from.tenant_id) = $organization_id))
@@ -294,11 +293,11 @@ async def delete_relationship(tx: AsyncTransaction, rel_id: str, max_version: in
 async def list_relationships(
     tx: AsyncTransaction,
     max_version: int,
-    rel_type: Optional[str] = None,
+    rel_type: str | None = None,
     page: int = 1,
     size: int = 20,
     scope: Neo4jScope | None = None
-) -> tuple[List[Dict[str, Any]], int]:
+) -> tuple[list[dict[str, Any]], int]:
     scope = require_scope(scope)
     skip = (page - 1) * size
     type_clause = f":{rel_type}" if rel_type else ""
@@ -339,7 +338,7 @@ async def list_relationships(
     total = count_record["total"] if count_record else 0
     return relationships, total
 
-async def get_neighbors(tx: AsyncTransaction, node_id: str, max_version: int, scope: Neo4jScope) -> Optional[Dict[str, Any]]:
+async def get_neighbors(tx: AsyncTransaction, node_id: str, max_version: int, scope: Neo4jScope) -> dict[str, Any] | None:
     query = f"""
     MATCH (n)
     WHERE n.id = $node_id AND (n.version IS NULL OR n.version <= $max_version)
@@ -390,7 +389,7 @@ async def get_path(
     max_depth: int,
     max_version: int,
     scope: Neo4jScope
-) -> Optional[Dict[str, Any]]:
+) -> dict[str, Any] | None:
     query = f"""
     MATCH (start) WHERE start.id = $start_id AND (start.version IS NULL OR start.version <= $max_version)
         AND ($system_scope OR (coalesce(start.visibility, 'global') = 'global' OR coalesce(start.organization_id, start.tenant_id) = $organization_id))
@@ -421,7 +420,7 @@ async def get_path(
     
     for node in path.nodes:
         # Retrieve primary label
-        label = list(node.labels)[0] if node.labels else "Unknown"
+        label = next(iter(node.labels)) if node.labels else "Unknown"
         nodes.append(dict(node.items()) | {"label": label})
         
     for rel in path.relationships:
@@ -467,11 +466,11 @@ async def search_relevance(
 
 async def get_subgraph(
     tx: AsyncTransaction,
-    node_ids: List[str],
-    relationship_types: Optional[List[str]],
+    node_ids: list[str],
+    relationship_types: list[str] | None,
     max_version: int,
     scope: Neo4jScope
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     type_clause = ""
     if relationship_types:
         type_clause = " AND type(r) IN $relationship_types"
@@ -525,11 +524,11 @@ async def get_subgraph(
 async def search_nodes(
     tx: AsyncTransaction,
     q: str,
-    label: Optional[str],
+    label: str | None,
     max_version: int,
     limit: int = 10,
     scope: Neo4jScope | None = None
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     scope = require_scope(scope)
     label_clause = f":{label}" if label else ""
     query = f"""
@@ -562,7 +561,7 @@ async def create_version(
     description: str,
     created_at: str,
     scope: Neo4jScope
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     query = """
     CREATE (v:GraphVersion {
         id: $id,
@@ -586,7 +585,7 @@ async def create_version(
         raise RuntimeError("Failed to create GraphVersion record")
     return dict(record["v"].items())
 
-async def get_version_by_number(tx: AsyncTransaction, version_number: int, scope: Neo4jScope) -> Optional[Dict[str, Any]]:
+async def get_version_by_number(tx: AsyncTransaction, version_number: int, scope: Neo4jScope) -> dict[str, Any] | None:
     query = "MATCH (v:GraphVersion {version_number: $version_number}) RETURN v"
     result = await tx.run(query, version_number=version_number, **_scope_params(scope))
     record = await result.single()
@@ -616,7 +615,7 @@ async def rollback_to_version(tx: AsyncTransaction, target_version: int, scope: 
 
     return updated_count
 
-async def list_versions(tx: AsyncTransaction, scope: Neo4jScope) -> List[Dict[str, Any]]:
+async def list_versions(tx: AsyncTransaction, scope: Neo4jScope) -> list[dict[str, Any]]:
     query = """
     MATCH (v:GraphVersion)
     RETURN v ORDER BY v.version_number DESC
@@ -630,7 +629,7 @@ async def list_versions(tx: AsyncTransaction, scope: Neo4jScope) -> List[Dict[st
 async def merge_import_nodes_batch(
     tx: AsyncTransaction,
     label: str,
-    rows: List[Dict[str, Any]],
+    rows: list[dict[str, Any]],
     scope: Neo4jScope
 ) -> None:
     query = f"""
@@ -662,9 +661,9 @@ async def merge_import_nodes_batch(
 async def merge_import_relationships_batch(
     tx: AsyncTransaction,
     relationship_type: str,
-    rows: List[Dict[str, Any]],
+    rows: list[dict[str, Any]],
     scope: Neo4jScope
-) -> List[str]:
+) -> list[str]:
     """Merges a batch of same-type relationships in one UNWIND. Rows whose
     from/to node doesn't exist are silently excluded by the MATCH join;
     returns the ids of rows that were actually merged so the caller can

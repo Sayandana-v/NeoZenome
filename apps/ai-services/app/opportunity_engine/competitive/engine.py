@@ -1,8 +1,6 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
 
 from .models import (
     ComparisonAdvantagePolarity,
@@ -27,7 +25,7 @@ logger = logging.getLogger(__name__)
 # Canonical Competitor Entities Library
 # ==============================================================================
 
-CANONICAL_COMPETITORS: Dict[str, CompetitorSummary] = {
+CANONICAL_COMPETITORS: dict[str, CompetitorSummary] = {
     "tdxd": CompetitorSummary(
         competitor_id="tdxd",
         name="Trastuzumab Deruxtecan (Enhertu / DS-8201a)",
@@ -231,21 +229,21 @@ class CompetitiveIntelligenceEngine:
     """
 
     def __init__(self) -> None:
-        self._profiles: Dict[str, CompetitiveIntelligenceProfile] = {}
-        self._competitors: Dict[str, CompetitorSummary] = CANONICAL_COMPETITORS
+        self._profiles: dict[str, CompetitiveIntelligenceProfile] = {}
+        self._competitors: dict[str, CompetitorSummary] = CANONICAL_COMPETITORS
         self._load_benchmark_landscapes()
 
     # --------------------------------------------------------------------------
     # Public API
     # --------------------------------------------------------------------------
 
-    def get_competitive_profile(self, asset_id: str) -> Optional[CompetitiveIntelligenceProfile]:
+    def get_competitive_profile(self, asset_id: str) -> CompetitiveIntelligenceProfile | None:
         return self._profiles.get(asset_id.lower())
 
-    def list_benchmark_profiles(self) -> List[CompetitiveIntelligenceProfile]:
+    def list_benchmark_profiles(self) -> list[CompetitiveIntelligenceProfile]:
         return list(self._profiles.values())
 
-    def list_all_competitors(self) -> List[CompetitorSummary]:
+    def list_all_competitors(self) -> list[CompetitorSummary]:
         return list(self._competitors.values())
 
     def identify_competitors_for_asset(self, asset_id: str) -> CompetitorCohortBreakdown:
@@ -258,7 +256,7 @@ class CompetitiveIntelligenceEngine:
     def evaluate_competitive_landscape(
         self,
         asset_id: str,
-        asset_name: Optional[str] = None,
+        asset_name: str | None = None,
         target: str = "HER2",
         indication: str = "Non-Small Cell Lung Cancer",
         patient_population: str = "Pretreated HER2-mutant oncology",
@@ -753,7 +751,7 @@ class CompetitiveIntelligenceEngine:
             competitive_risk=risk_eval,
             white_space_opportunities=white_spaces,
             evidence_citations=[
-                "Wilding et al. Nature Cancer 2024; PMID:38718468",
+                "UNVERIFIED development fixture; invalid PMID attribution removed pending source verification",
                 "Beamion LUNG-1 Phase 1a/1b Trial (NCT04886804)",
                 "DESTINY-Lung02 Phase 2 Study; Goto et al. JCO 2023",
                 "SOHO-01 Bay 2927088 Phase 1/2 Study; Loong et al. ASCO 2024",

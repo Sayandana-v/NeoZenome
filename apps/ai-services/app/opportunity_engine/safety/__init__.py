@@ -23,7 +23,7 @@ from .models import (
 from .router import router as safety_router
 
 __all__ = [
-    "SafetyIntelligenceEngine",
+    "SAFETY_INTELLIGENCE_DISCLAIMER",
     "AdverseEventRecord",
     "AnimalToxicityEvaluation",
     "DiscontinuationEvaluation",
@@ -35,11 +35,11 @@ __all__ = [
     "OrganSystem",
     "OrganToxicityProfile",
     "RiskSignalSeverity",
+    "SafetyIntelligenceEngine",
     "SafetyIntelligenceProfile",
     "SafetyRating",
     "TargetRelatedToxicityEvaluation",
     "TherapeuticWindowEvaluation",
     "ToxicitySeverityGrade",
-    "SAFETY_INTELLIGENCE_DISCLAIMER",
     "safety_router",
 ]

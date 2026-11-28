@@ -12,11 +12,10 @@ import re
 import unicodedata
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Any, Dict, List, Optional, Set
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
-
 
 # ==============================================================================
 # Enumerations
@@ -182,7 +181,7 @@ class Organization(BaseModel):
 class User(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    organization_id: Optional[UUID] = None
+    organization_id: UUID | None = None
     email: str
     full_name: str
     role: str = "researcher"
@@ -209,9 +208,9 @@ class Company(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     name: str
     normalized_name: str = ""
-    ticker: Optional[str] = None
-    country: Optional[str] = None
-    headquarters: Optional[str] = None
+    ticker: str | None = None
+    country: str | None = None
+    headquarters: str | None = None
     company_type: str = "pharma"  # pharma, biotech, specialty, academic, etc.
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -229,8 +228,8 @@ class Institution(BaseModel):
     name: str
     normalized_name: str = ""
     institution_type: str = "research_institute"  # research_institute, university, hospital, cancer_center
-    city: Optional[str] = None
-    country: Optional[str] = None
+    city: str | None = None
+    country: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("normalized_name", mode="before")
@@ -246,8 +245,8 @@ class Developer(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     role_description: str = "Lead Clinical Development"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -257,8 +256,8 @@ class Sponsor(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     sponsor_type: str = "industry"  # industry, academic, cooperative_group, government
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -268,8 +267,8 @@ class Owner(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     ownership_type: str = "commercial_sponsor"  # commercial_sponsor, academic_inventor, holding_company
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -279,8 +278,8 @@ class Partner(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     scope: str = "Co-Development & Commercialization"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -290,8 +289,8 @@ class Licensor(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     jurisdiction: str = "Global"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -301,8 +300,8 @@ class Licensee(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    institution_id: Optional[UUID] = None
+    company_id: UUID | None = None
+    institution_id: UUID | None = None
     territory: str = "Global"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -312,8 +311,8 @@ class Acquirer(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    company_id: Optional[UUID] = None
-    acquisition_date: Optional[date] = None
+    company_id: UUID | None = None
+    acquisition_date: date | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -335,33 +334,33 @@ class AssetOwnershipTransfer(BaseModel):
     asset_id: UUID
     deal_type: DealType
     effective_date: date
-    end_date: Optional[date] = None
+    end_date: date | None = None
 
     # Counterparties
-    from_entity_name: Optional[str] = None
-    from_entity_id: Optional[UUID] = None
-    to_entity_name: Optional[str] = None
-    to_entity_id: Optional[UUID] = None
+    from_entity_name: str | None = None
+    from_entity_id: UUID | None = None
+    to_entity_name: str | None = None
+    to_entity_id: UUID | None = None
 
     # Specific roles in transaction
-    licensor: Optional[str] = None
-    licensee: Optional[str] = None
-    partner: Optional[str] = None
-    acquirer: Optional[str] = None
+    licensor: str | None = None
+    licensee: str | None = None
+    partner: str | None = None
+    acquirer: str | None = None
 
     # Deal Terms & Territorial Scope
     territory: str = "Global"
     scope: str = "Development and Commercialization Rights"
     is_exclusive: bool = True
-    disclosed_upfront_usd: Optional[int] = None
-    disclosed_milestones_usd: Optional[int] = None
-    royalty_rate_pct: Optional[str] = None
+    disclosed_upfront_usd: int | None = None
+    disclosed_milestones_usd: int | None = None
+    royalty_rate_pct: str | None = None
 
     # Status & Provenance
     is_active: bool = True
-    termination_reason: Optional[str] = None
+    termination_reason: str | None = None
     source_citation: str = ""
-    source_url: Optional[str] = None
+    source_url: str | None = None
     is_verified: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -375,11 +374,11 @@ class Pathway(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    identifier: Optional[str] = None  # e.g., KEGG:hsa04012, Reactome:R-HSA-1257604, GO:0007173
+    identifier: str | None = None  # e.g., KEGG:hsa04012, Reactome:R-HSA-1257604, GO:0007173
     category: str = "signal_transduction"
-    description: Optional[str] = None
-    gene_ids: List[UUID] = Field(default_factory=list)
-    target_ids: List[UUID] = Field(default_factory=list)
+    description: str | None = None
+    gene_ids: list[UUID] = Field(default_factory=list)
+    target_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -387,12 +386,12 @@ class Gene(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     hgnc_symbol: str
-    hgnc_id: Optional[str] = None
-    entrez_id: Optional[str] = None
-    ensembl_id: Optional[str] = None
+    hgnc_id: str | None = None
+    entrez_id: str | None = None
+    ensembl_id: str | None = None
     full_name: str
-    chromosome: Optional[str] = None
-    pathway_ids: List[UUID] = Field(default_factory=list)
+    chromosome: str | None = None
+    pathway_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -400,11 +399,11 @@ class Protein(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     uniprot_id: str
-    gene_id: Optional[UUID] = None
+    gene_id: UUID | None = None
     protein_name: str
-    sequence_length: Optional[int] = None
-    molecular_weight: Optional[float] = None
-    isoforms: List[str] = Field(default_factory=list)
+    sequence_length: int | None = None
+    molecular_weight: float | None = None
+    isoforms: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -413,9 +412,9 @@ class Target(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     symbol: str
     name: str
-    gene_id: Optional[UUID] = None
-    protein_id: Optional[UUID] = None
-    pathway_ids: List[UUID] = Field(default_factory=list)
+    gene_id: UUID | None = None
+    protein_id: UUID | None = None
+    pathway_ids: list[UUID] = Field(default_factory=list)
     target_class: str = "kinase"  # kinase, nuclear_receptor, gpcr, ion_channel, enzyme, surface_antigen, etc.
     validation_level: str = "clinically_validated"  # clinically_validated, preclinically_validated, exploratory
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -429,9 +428,9 @@ class Disease(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    mesh_id: Optional[str] = None
-    icd10_code: Optional[str] = None
-    doid: Optional[str] = None
+    mesh_id: str | None = None
+    icd10_code: str | None = None
+    doid: str | None = None
     category: str = "oncology"  # oncology, rare_disease, immunology, neurology, etc.
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -439,26 +438,26 @@ class Disease(BaseModel):
 class Indication(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    disease_id: Optional[UUID] = None
+    disease_id: UUID | None = None
     name: str
-    setting: Optional[str] = "second_line"
-    line_of_therapy: Optional[int] = 2
-    prevalence_annual: Optional[int] = None
-    subtype_ids: List[UUID] = Field(default_factory=list)
-    biomarker_ids: List[UUID] = Field(default_factory=list)
+    setting: str | None = "second_line"
+    line_of_therapy: int | None = 2
+    prevalence_annual: int | None = None
+    subtype_ids: list[UUID] = Field(default_factory=list)
+    biomarker_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class CancerSubtype(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    disease_id: Optional[UUID] = None
-    indication_id: Optional[UUID] = None
+    disease_id: UUID | None = None
+    indication_id: UUID | None = None
     name: str
-    receptor_status: Optional[str] = None  # e.g., ER+/HER2-, HER2-amplified, KRAS-G12C+, Triple-Negative, etc.
-    histology: Optional[str] = None
-    frequency_percentage: Optional[float] = None
-    biomarker_ids: List[UUID] = Field(default_factory=list)
+    receptor_status: str | None = None  # e.g., ER+/HER2-, HER2-amplified, KRAS-G12C+, Triple-Negative, etc.
+    histology: str | None = None
+    frequency_percentage: float | None = None
+    biomarker_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -470,24 +469,24 @@ class Biomarker(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     name: str
-    target_id: Optional[UUID] = None
-    gene_id: Optional[UUID] = None
+    target_id: UUID | None = None
+    gene_id: UUID | None = None
     biomarker_type: str = "mutation"  # mutation, amplification, fusion, expression, loss, msi, tmb
     diagnostic_test_available: bool = True
-    cdx_test_name: Optional[str] = None
+    cdx_test_name: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Mutation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    biomarker_id: Optional[UUID] = None
-    gene_id: Optional[UUID] = None
-    target_id: Optional[UUID] = None
+    biomarker_id: UUID | None = None
+    gene_id: UUID | None = None
+    target_id: UUID | None = None
     protein_change: str  # e.g., 'Y537S', 'A775_G776insYVMA', 'G12D', 'T790M'
-    exon: Optional[int] = None
+    exon: int | None = None
     functional_consequence: str = "activating"  # activating, resistance_gatekeeper, loss_of_function, unknown
-    resistance_mechanism_ids: List[UUID] = Field(default_factory=list)
+    resistance_mechanism_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -500,18 +499,18 @@ class Modality(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     code: ModalityCode = ModalityCode.SMALL_MOLECULE
     name: str
-    description: Optional[str] = None
+    description: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class MechanismOfAction(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    target_id: Optional[UUID] = None
-    pathway_id: Optional[UUID] = None
+    target_id: UUID | None = None
+    pathway_id: UUID | None = None
     name: str
     binding_type: str = "irreversible_covalent"  # irreversible_covalent, reversible_competitive, allosteric, degrader_protac, antagonist, agonist, etc.
-    selectivity_profile: Optional[str] = None
+    selectivity_profile: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -525,9 +524,9 @@ class AssetDevelopmentCode(BaseModel):
     asset_id: UUID = Field(default_factory=uuid4)
     code: str
     normalized_code: str = ""
-    originator_company_id: Optional[UUID] = None
+    originator_company_id: UUID | None = None
     is_primary: bool = False
-    notes: Optional[str] = None
+    notes: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("normalized_code", mode="before")
@@ -548,7 +547,7 @@ class AssetAlias(BaseModel):
     is_primary_for_type: bool = False
     verification_state: str = "verified"
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
-    source_context: Optional[str] = None
+    source_context: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator("normalized_alias", mode="before")
@@ -566,13 +565,13 @@ class AssetIdentity(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
     preferred_name: str
-    generic_name: Optional[str] = None
+    generic_name: str | None = None
     development_code: str = ""
-    former_names: List[str] = Field(default_factory=list)
-    company_codes: List[str] = Field(default_factory=list)
-    aliases: List[AssetAlias] = Field(default_factory=list)
-    registry_identifiers: Dict[str, str] = Field(default_factory=dict)
-    normalized_tokens: List[str] = Field(default_factory=list)
+    former_names: list[str] = Field(default_factory=list)
+    company_codes: list[str] = Field(default_factory=list)
+    aliases: list[AssetAlias] = Field(default_factory=list)
+    registry_identifiers: dict[str, str] = Field(default_factory=dict)
+    normalized_tokens: list[str] = Field(default_factory=list)
     resolution_hash: str = ""
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -580,7 +579,7 @@ class AssetIdentity(BaseModel):
 
     @model_validator(mode="after")
     def compute_tokens_and_hash(self) -> AssetIdentity:
-        tokens: Set[str] = set()
+        tokens: set[str] = set()
         if self.preferred_name:
             tokens.add(normalize_key(self.preferred_name))
         if self.generic_name:
@@ -673,8 +672,8 @@ class AssetRelationship(BaseModel):
     object_entity_name: str
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     verification_state: str = "verified"
-    attributes: Dict[str, Any] = Field(default_factory=dict)
-    evidence_ids: List[UUID] = Field(default_factory=list)
+    attributes: dict[str, Any] = Field(default_factory=dict)
+    evidence_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -690,8 +689,8 @@ class DomainRelationship(BaseModel):
     target_entity_type: str  # e.g., 'Pathway', 'Protein', 'Indication', 'ResistanceMechanism'
     confidence: float = Field(default=1.0, ge=0.0, le=1.0)
     verification_state: str = "verified"  # verified, inferred, hypothesis
-    evidence_ids: List[UUID] = Field(default_factory=list)
-    attributes: Dict[str, Any] = Field(default_factory=dict)
+    evidence_ids: list[UUID] = Field(default_factory=list)
+    attributes: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -703,13 +702,13 @@ class TrialArm(BaseModel):
     """Arm or cohort within a clinical study or trial."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
+    trial_id: UUID | None = None
     arm_label: str
     arm_type: str = "experimental"  # experimental, active_comparator, placebo_comparator, sham_comparator, no_intervention, other
-    description: Optional[str] = None
-    cohort_size: Optional[int] = None
-    intervention_names: List[str] = Field(default_factory=list)
-    intervention_ids: List[UUID] = Field(default_factory=list)
+    description: str | None = None
+    cohort_size: int | None = None
+    intervention_names: list[str] = Field(default_factory=list)
+    intervention_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -717,14 +716,14 @@ class Intervention(BaseModel):
     """Investigational or comparator agent administered in a clinical trial."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
-    arm_id: Optional[UUID] = None
-    asset_id: Optional[UUID] = None
+    trial_id: UUID | None = None
+    arm_id: UUID | None = None
+    asset_id: UUID | None = None
     name: str
     intervention_type: str = "drug"  # drug, biological, dietary_supplement, combination_product, device, procedure, radiation, genetic, other
-    description: Optional[str] = None
-    dosage_form: Optional[str] = None
-    dose_regimen: Optional[str] = None
+    description: str | None = None
+    dosage_form: str | None = None
+    dose_regimen: str | None = None
     is_investigational: bool = True
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -733,24 +732,24 @@ class Population(BaseModel):
     """Clinical trial patient population, cohort definition, and inclusion/exclusion criteria."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
-    asset_id: Optional[UUID] = None
+    trial_id: UUID | None = None
+    asset_id: UUID | None = None
     population_name: str
-    condition: Optional[str] = None
-    disease_id: Optional[UUID] = None
-    indication_id: Optional[UUID] = None
-    cancer_subtype_id: Optional[UUID] = None
-    cancer_subtype: Optional[str] = None
-    biomarker_ids: List[UUID] = Field(default_factory=list)
-    biomarker_criteria: List[str] = Field(default_factory=list)
-    mutation_ids: List[UUID] = Field(default_factory=list)
-    prior_lines: Optional[str] = None  # e.g., '1L', '2L+', 'endocrine_pretreated'
-    line_of_therapy: Optional[str] = None
-    cns_metastases_allowed: Optional[bool] = None
+    condition: str | None = None
+    disease_id: UUID | None = None
+    indication_id: UUID | None = None
+    cancer_subtype_id: UUID | None = None
+    cancer_subtype: str | None = None
+    biomarker_ids: list[UUID] = Field(default_factory=list)
+    biomarker_criteria: list[str] = Field(default_factory=list)
+    mutation_ids: list[UUID] = Field(default_factory=list)
+    prior_lines: str | None = None  # e.g., '1L', '2L+', 'endocrine_pretreated'
+    line_of_therapy: str | None = None
+    cns_metastases_allowed: bool | None = None
     cns_metastases_benefit: bool = True
     match_score: float = Field(default=80.0, ge=0.0, le=100.0)
-    inclusion_criteria: List[str] = Field(default_factory=list)
-    exclusion_criteria: List[str] = Field(default_factory=list)
+    inclusion_criteria: list[str] = Field(default_factory=list)
+    exclusion_criteria: list[str] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -758,13 +757,13 @@ class Endpoint(BaseModel):
     """Protocol-defined primary, secondary, or exploratory clinical trial endpoint."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
+    trial_id: UUID | None = None
     endpoint_title: str
     endpoint_type: str = "primary"  # primary, secondary, exploratory, other
-    metric: Optional[str] = None  # ORR, PFS, OS, DCR, DoR
-    time_frame: Optional[str] = None
-    description: Optional[str] = None
-    is_met: Optional[bool] = None
+    metric: str | None = None  # ORR, PFS, OS, DCR, DoR
+    time_frame: str | None = None
+    description: str | None = None
+    is_met: bool | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -772,19 +771,19 @@ class AdverseEvent(BaseModel):
     """Documented adverse event, toxicity, or safety observation from a clinical trial or study."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
-    arm_id: Optional[UUID] = None
-    asset_id: Optional[UUID] = None
+    trial_id: UUID | None = None
+    arm_id: UUID | None = None
+    asset_id: UUID | None = None
     term: str  # e.g., 'Diarrhea', 'Interstitial Lung Disease', 'Transaminase elevation'
-    category: Optional[str] = None  # Gastrointestinal, Pulmonary, Hepatic, Hematologic
-    grade: Optional[str] = "Grade 3+"  # All Grades, Grade 1-2, Grade 3, Grade 4, Grade 3+, Grade 5
-    affected_count: Optional[int] = None
-    total_evaluated: Optional[int] = None
-    frequency_pct: Optional[float] = None
+    category: str | None = None  # Gastrointestinal, Pulmonary, Hepatic, Hematologic
+    grade: str | None = "Grade 3+"  # All Grades, Grade 1-2, Grade 3, Grade 4, Grade 3+, Grade 5
+    affected_count: int | None = None
+    total_evaluated: int | None = None
+    frequency_pct: float | None = None
     is_serious: bool = False
     dose_limiting: bool = False
     treatment_emergent: bool = True
-    source_citation: Optional[str] = None
+    source_citation: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -792,13 +791,13 @@ class TrialStatusHistory(BaseModel):
     """Temporal milestone status progression and lifecycle log for a clinical trial."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
+    trial_id: UUID | None = None
     nct_id: str
     as_of_date: date
     overall_status: str
     normalized_stage: DevelopmentStage = DevelopmentStage.PHASE_II
-    why_stopped: Optional[str] = None
-    enrollment: Optional[int] = None
+    why_stopped: str | None = None
+    enrollment: int | None = None
     results_posted: bool = False
     change_summary: str = ""
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -809,22 +808,22 @@ class ClinicalOutcome(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     trial_id: UUID
-    asset_id: Optional[UUID] = None
-    arm_id: Optional[UUID] = None
-    endpoint_id: Optional[UUID] = None
+    asset_id: UUID | None = None
+    arm_id: UUID | None = None
+    endpoint_id: UUID | None = None
     endpoint_name: str
     endpoint_type: str = "primary"
-    cohort_description: Optional[str] = None
-    metric: Optional[str] = None  # ORR, mPFS, mOS, DCR, DoR
-    response_rate: Optional[float] = None
-    median_months: Optional[float] = None
-    hazard_ratio: Optional[float] = None
-    confidence_interval: Optional[str] = None
-    p_value: Optional[float] = None
-    sample_size: Optional[int] = None
-    is_statistically_significant: Optional[bool] = None
+    cohort_description: str | None = None
+    metric: str | None = None  # ORR, mPFS, mOS, DCR, DoR
+    response_rate: float | None = None
+    median_months: float | None = None
+    hazard_ratio: float | None = None
+    confidence_interval: str | None = None
+    p_value: float | None = None
+    sample_size: int | None = None
+    is_statistically_significant: bool | None = None
     observation_state: ScientificEvidenceState = ScientificEvidenceState.VERIFIED_FACT
-    source_citation: Optional[str] = None
+    source_citation: str | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -834,31 +833,31 @@ class Trial(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     nct_id: str
     brief_title: str
-    official_title: Optional[str] = None
+    official_title: str | None = None
     phase: str = "Phase 2"
     overall_status: str = "Active, not recruiting"
     normalized_stage: DevelopmentStage = DevelopmentStage.PHASE_II
-    sponsor_id: Optional[UUID] = None
-    sponsor_name: Optional[str] = None
-    collaborators: List[str] = Field(default_factory=list)
-    enrollment: Optional[int] = None
-    start_date: Optional[date] = None
-    primary_completion_date: Optional[date] = None
-    completion_date: Optional[date] = None
-    results_first_posted: Optional[date] = None
+    sponsor_id: UUID | None = None
+    sponsor_name: str | None = None
+    collaborators: list[str] = Field(default_factory=list)
+    enrollment: int | None = None
+    start_date: date | None = None
+    primary_completion_date: date | None = None
+    completion_date: date | None = None
+    results_first_posted: date | None = None
     study_type: str = "interventional"
-    allocation: Optional[str] = None
-    intervention_model: Optional[str] = None
-    masking: Optional[str] = None
-    primary_purpose: Optional[str] = None
-    why_stopped: Optional[str] = None
-    arms: List[TrialArm] = Field(default_factory=list)
-    interventions: List[Intervention] = Field(default_factory=list)
-    populations: List[Population] = Field(default_factory=list)
-    endpoints: List[Endpoint] = Field(default_factory=list)
-    outcomes: List[ClinicalOutcome] = Field(default_factory=list)
-    adverse_events: List[AdverseEvent] = Field(default_factory=list)
-    status_history: List[TrialStatusHistory] = Field(default_factory=list)
+    allocation: str | None = None
+    intervention_model: str | None = None
+    masking: str | None = None
+    primary_purpose: str | None = None
+    why_stopped: str | None = None
+    arms: list[TrialArm] = Field(default_factory=list)
+    interventions: list[Intervention] = Field(default_factory=list)
+    populations: list[Population] = Field(default_factory=list)
+    endpoints: list[Endpoint] = Field(default_factory=list)
+    outcomes: list[ClinicalOutcome] = Field(default_factory=list)
+    adverse_events: list[AdverseEvent] = Field(default_factory=list)
+    status_history: list[TrialStatusHistory] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -866,32 +865,32 @@ class Study(BaseModel):
     """Clinical study protocol and translational trial aggregate."""
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    trial_id: Optional[UUID] = None
+    trial_id: UUID | None = None
     name: str
-    study_code: Optional[str] = None
+    study_code: str | None = None
     study_type: str = "interventional_trial"
-    lead_institution_id: Optional[UUID] = None
-    lead_institution_name: Optional[str] = None
-    protocol_id: Optional[str] = None
-    phase: Optional[str] = None
-    description: Optional[str] = None
-    trials: List[Trial] = Field(default_factory=list)
+    lead_institution_id: UUID | None = None
+    lead_institution_name: str | None = None
+    protocol_id: str | None = None
+    phase: str | None = None
+    description: str | None = None
+    trials: list[Trial] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Publication(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    pmid: Optional[str] = None
-    doi: Optional[str] = None
-    pmcid: Optional[str] = None
+    pmid: str | None = None
+    doi: str | None = None
+    pmcid: str | None = None
     title: str
-    journal: Optional[str] = None
+    journal: str | None = None
     publication_year: int
-    published_date: Optional[date] = None
-    url: Optional[str] = None
-    authors: List[str] = Field(default_factory=list)
-    abstract: Optional[str] = None
+    published_date: date | None = None
+    url: str | None = None
+    authors: list[str] = Field(default_factory=list)
+    abstract: str | None = None
 
 
 # ==============================================================================
@@ -957,7 +956,7 @@ class EvidenceTemporalScope(BaseModel):
     """Temporal validity coordinates ensuring point-in-time anti-leakage compliance."""
     model_config = ConfigDict(from_attributes=True)
     valid_from: date
-    valid_to: Optional[date] = None
+    valid_to: date | None = None
     as_of_date: date
     is_current: bool = True
     cutoff_compliant: bool = True
@@ -971,20 +970,20 @@ class EvidenceQuality(BaseModel):
     risk_of_bias: RiskOfBias = RiskOfBias.LOW
     reproducibility_flag: bool = True
     quality_grade: QualityGrade = QualityGrade.GRADE_A_HIGH
-    scoring_breakdown: Dict[str, float] = Field(default_factory=dict)
-    limitations: List[str] = Field(default_factory=list)
+    scoring_breakdown: dict[str, float] = Field(default_factory=dict)
+    limitations: list[str] = Field(default_factory=list)
 
 
 class EvidenceConfidence(BaseModel):
     """Calibrated statistical epistemic uncertainty and confidence interval bounds."""
     model_config = ConfigDict(from_attributes=True)
     score: float = Field(ge=0.0, le=1.0, default=0.90)
-    confidence_interval_low: Optional[float] = None
-    confidence_interval_high: Optional[float] = None
+    confidence_interval_low: float | None = None
+    confidence_interval_high: float | None = None
     confidence_level: ConfidenceLevel = ConfidenceLevel.HIGH
     epistemic_uncertainty: float = Field(ge=0.0, le=1.0, default=0.10)
     aleatoric_uncertainty: float = Field(ge=0.0, le=1.0, default=0.05)
-    calibration_notes: Optional[str] = None
+    calibration_notes: str | None = None
 
 
 class EvidenceCitation(BaseModel):
@@ -994,11 +993,11 @@ class EvidenceCitation(BaseModel):
     source_id: UUID
     formatted_citation: str
     short_citation: str
-    doi: Optional[str] = None
-    pmid: Optional[str] = None
-    nct_id: Optional[str] = None
-    patent_number: Optional[str] = None
-    url: Optional[str] = None
+    doi: str | None = None
+    pmid: str | None = None
+    nct_id: str | None = None
+    patent_number: str | None = None
+    url: str | None = None
     citation_style: str = "vancouver"
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -1015,25 +1014,25 @@ class EvidenceSource(BaseModel):
     source_type: SourceType
     source_id: str
     title: str
-    authors: List[str] = Field(default_factory=list)
+    authors: list[str] = Field(default_factory=list)
     organization: str
     publication_date: date
     retrieval_date: date
     url_reference: str = ""
     study_type: str = "interventional_trial"
-    phase: Optional[str] = None
-    species: Optional[str] = "Human"
-    model: Optional[str] = None
-    sample_size: Optional[int] = None
+    phase: str | None = None
+    species: str | None = "Human"
+    model: str | None = None
+    sample_size: int | None = None
     peer_reviewed: bool = True
-    peer_review_status: Optional[str] = None
+    peer_review_status: str | None = None
     prospective_or_retrospective: ProspectiveOrRetrospective = ProspectiveOrRetrospective.NOT_APPLICABLE
     quality_score: float = Field(ge=0.0, le=100.0, default=85.0)
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
-    temporal_validity: Optional[EvidenceTemporalScope] = None
-    quality: Optional[EvidenceQuality] = None
-    confidence_details: Optional[EvidenceConfidence] = None
-    citation: Optional[EvidenceCitation] = None
+    temporal_validity: EvidenceTemporalScope | None = None
+    quality: EvidenceQuality | None = None
+    confidence_details: EvidenceConfidence | None = None
+    citation: EvidenceCitation | None = None
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -1045,7 +1044,7 @@ class EvidenceExtraction(BaseModel):
     source_location: str
     extracted_text: str
     extraction_method: ExtractionMethod = ExtractionMethod.LLM_STRUCTURED_EXTRACTION
-    extractor_model: Optional[str] = "DeepMind-BioExtractor-v2"
+    extractor_model: str | None = "DeepMind-BioExtractor-v2"
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     extracted_date: date = Field(default_factory=date.today)
     validation_status: str = "validated"
@@ -1060,7 +1059,7 @@ class EvidenceObservation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     evidence_id: UUID = Field(default_factory=uuid4)
-    extraction_id: Optional[UUID] = None
+    extraction_id: UUID | None = None
     source_id: UUID = Field(default_factory=uuid4)
     source_ref: str = ""
     asset_id: UUID
@@ -1069,11 +1068,11 @@ class EvidenceObservation(BaseModel):
     extracted_text_or_value: str = ""
     observed_value: str = ""
     normalized_value: float = 0.0
-    numeric_value: Optional[float] = None
-    unit: Optional[str] = None
+    numeric_value: float | None = None
+    unit: str | None = None
     observation_date: date = Field(default_factory=date.today)
     source_location: str = ""
-    statistical_significance: Optional[str] = None
+    statistical_significance: str | None = None
     extraction_method: ExtractionMethod = ExtractionMethod.LLM_STRUCTURED_EXTRACTION
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
@@ -1118,8 +1117,8 @@ class EvidenceClaim(BaseModel):
     claim_type: ClaimType = ClaimType.EFFICACY
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     epistemic_status: ScientificEvidenceState = ScientificEvidenceState.VERIFIED_FACT
-    supporting_observation_ids: List[UUID] = Field(default_factory=list)
-    contradicting_observation_ids: List[UUID] = Field(default_factory=list)
+    supporting_observation_ids: list[UUID] = Field(default_factory=list)
+    contradicting_observation_ids: list[UUID] = Field(default_factory=list)
     synthesis_confidence: float = Field(ge=0.0, le=1.0, default=0.90)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -1140,36 +1139,36 @@ class Evidence(BaseModel):
     source_type: SourceType = SourceType.PUBLICATION
     source_id: str = ""
     title: str = ""
-    authors: List[str] = Field(default_factory=list)
+    authors: list[str] = Field(default_factory=list)
     organization: str = ""
-    publication_date: Optional[date] = None
-    retrieval_date: Optional[date] = None
+    publication_date: date | None = None
+    retrieval_date: date | None = None
     url_reference: str = ""
     study_type: str = "interventional_trial"
-    phase: Optional[str] = None
-    species: Optional[str] = "Human"
-    model: Optional[str] = None
-    sample_size: Optional[int] = None
+    phase: str | None = None
+    species: str | None = "Human"
+    model: str | None = None
+    sample_size: int | None = None
     peer_reviewed: bool = True
-    peer_review_status: Optional[str] = None
+    peer_review_status: str | None = None
     prospective_or_retrospective: ProspectiveOrRetrospective = ProspectiveOrRetrospective.NOT_APPLICABLE
     quality_score: float = Field(ge=0.0, le=100.0, default=85.0)
     confidence: float = Field(ge=0.0, le=1.0, default=0.90)
-    temporal_validity: Optional[EvidenceTemporalScope] = None
-    quality: Optional[EvidenceQuality] = None
-    confidence_details: Optional[EvidenceConfidence] = None
-    citation: Optional[EvidenceCitation] = None
-    extractions: List[EvidenceExtraction] = Field(default_factory=list)
-    observations: List[EvidenceObservation] = Field(default_factory=list)
-    claims: List[EvidenceClaim] = Field(default_factory=list)
+    temporal_validity: EvidenceTemporalScope | None = None
+    quality: EvidenceQuality | None = None
+    confidence_details: EvidenceConfidence | None = None
+    citation: EvidenceCitation | None = None
+    extractions: list[EvidenceExtraction] = Field(default_factory=list)
+    observations: list[EvidenceObservation] = Field(default_factory=list)
+    claims: list[EvidenceClaim] = Field(default_factory=list)
 
     # Legacy & relational foreign keys for backwards compatibility
-    publication_id: Optional[UUID] = None
-    trial_id: Optional[UUID] = None
+    publication_id: UUID | None = None
+    trial_id: UUID | None = None
     evidence_type: str = "literature"
     source_ref: str = ""
     publication_year: int = 2024
-    as_of_date: Optional[date] = None
+    as_of_date: date | None = None
     polarity: EvidencePolarity = EvidencePolarity.SUPPORTING
     is_verified: bool = True
     excerpt: str = ""
@@ -1197,7 +1196,7 @@ class Evidence(BaseModel):
             data["source_ref"] = data["source_id"]
         elif "source_ref" in data and data["source_ref"] and not data.get("source_id"):
             data["source_id"] = data["source_ref"]
-        if "peer_review_status" in data and data["peer_review_status"]:
+        if data.get("peer_review_status"):
             data.setdefault("peer_reviewed", data["peer_review_status"] == "peer_reviewed")
         elif "peer_reviewed" in data:
             data.setdefault("peer_review_status", "peer_reviewed" if data["peer_reviewed"] else "not_peer_reviewed")
@@ -1221,12 +1220,12 @@ class PreclinicalResult(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
     assay_type: str = "biochemical_kinase"
-    target_id: Optional[UUID] = None
-    cell_line: Optional[str] = None
-    ic50_nm: Optional[float] = None
-    ec50_nm: Optional[float] = None
-    tumor_growth_inhibition_pct: Optional[float] = None
-    is_wt_sparing: Optional[bool] = None
+    target_id: UUID | None = None
+    cell_line: str | None = None
+    ic50_nm: float | None = None
+    ec50_nm: float | None = None
+    tumor_growth_inhibition_pct: float | None = None
+    is_wt_sparing: bool | None = None
 
 
 # ==============================================================================
@@ -1238,21 +1237,21 @@ class SafetyObservation(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
     adverse_event_name: str
-    grade_all_rate: Optional[float] = None
-    grade_3_plus_rate: Optional[float] = None
+    grade_all_rate: float | None = None
+    grade_3_plus_rate: float | None = None
     dose_limiting_toxicity: bool = False
-    discontinuation_rate: Optional[float] = None
-    therapeutic_index_rating: Optional[str] = "favorable"
+    discontinuation_rate: float | None = None
+    therapeutic_index_rating: str | None = "favorable"
 
 
 class CNSObservation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
-    brain_to_plasma_ratio: Optional[float] = None
+    brain_to_plasma_ratio: float | None = None
     csf_penetration_verified: bool = False
-    intracranial_orr: Optional[float] = None
-    intracranial_pfs_months: Optional[float] = None
+    intracranial_orr: float | None = None
+    intracranial_pfs_months: float | None = None
     leptomeningeal_activity: bool = False
     cns_score: int = Field(default=50, ge=0, le=100)
 
@@ -1263,38 +1262,37 @@ class CNSObservation(BaseModel):
 
 class PatientPopulation(Population):
     """Subclass of Population for indication/biomarker disease-level patient cohorts."""
-    pass
 
 
 class ResistanceMechanism(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    asset_id: Optional[UUID] = None
-    target_id: Optional[UUID] = None
-    gene_id: Optional[UUID] = None
-    mutation_id: Optional[UUID] = None
-    pathway_id: Optional[UUID] = None
+    asset_id: UUID | None = None
+    target_id: UUID | None = None
+    gene_id: UUID | None = None
+    mutation_id: UUID | None = None
+    pathway_id: UUID | None = None
     name: str  # e.g., 'ESR1 Y537S gatekeeper mutation', 'HER2 T798I gatekeeper', 'PI3K pathway activation', 'MET amplification'
     impact_level: str = "High"  # High, Moderate, Low
     is_predicted: bool = False
     mechanism_type: str = "on_target_mutation"  # on_target_mutation, bypass_pathway, histological_transformation, efflux_pump, target_loss
     mechanism_description: str
-    counteracting_combination_ids: List[UUID] = Field(default_factory=list)
+    counteracting_combination_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class Combination(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
-    primary_asset_id: Optional[UUID] = None
+    primary_asset_id: UUID | None = None
     partner_name: str
-    partner_asset_id: Optional[UUID] = None
-    target_ids: List[UUID] = Field(default_factory=list)
-    pathway_ids: List[UUID] = Field(default_factory=list)
+    partner_asset_id: UUID | None = None
+    target_ids: list[UUID] = Field(default_factory=list)
+    pathway_ids: list[UUID] = Field(default_factory=list)
     synergy_type: str  # e.g., 'Endocrine + CDK4/6 synergy', 'Dual HER2 block', 'Vertical pathway inhibition', 'Synthetic lethality'
     rationale: str
     clinical_status: str  # e.g., 'Phase 1b', 'Phase 3', 'Standard of Care', 'Preclinical'
-    addressed_resistance_mechanism_ids: List[UUID] = Field(default_factory=list)
+    addressed_resistance_mechanism_ids: list[UUID] = Field(default_factory=list)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -1307,11 +1305,11 @@ class Patent(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     patent_number: str
     title: str
-    assignee_company_id: Optional[UUID] = None
-    priority_date: Optional[date] = None
-    filing_date: Optional[date] = None
-    grant_date: Optional[date] = None
-    expiration_date: Optional[date] = None
+    assignee_company_id: UUID | None = None
+    priority_date: date | None = None
+    filing_date: date | None = None
+    grant_date: date | None = None
+    expiration_date: date | None = None
     status: str = "granted"
 
 
@@ -1324,8 +1322,8 @@ class LicenseEvent(BaseModel):
     event_type: str = "exclusive_license"
     territory: str = "Global"
     effective_date: date
-    disclosed_upfront_usd: Optional[int] = None
-    disclosed_milestones_usd: Optional[int] = None
+    disclosed_upfront_usd: int | None = None
+    disclosed_milestones_usd: int | None = None
 
 
 class Partnership(BaseModel):
@@ -1344,9 +1342,9 @@ class RegulatoryEvent(BaseModel):
     asset_id: UUID
     authority: RegulatoryAuthority = RegulatoryAuthority.FDA
     event_type: RegulatoryEventType = RegulatoryEventType.FAST_TRACK
-    indication_id: Optional[UUID] = None
+    indication_id: UUID | None = None
     event_date: date
-    dossier_notes: Optional[str] = None
+    dossier_notes: str | None = None
 
 
 # ==============================================================================
@@ -1357,11 +1355,11 @@ class CommercialObservation(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
-    estimated_peak_sales_usd: Optional[int] = None
-    addressable_market_usd: Optional[int] = None
-    target_patient_annual_count: Optional[int] = None
-    pricing_strategy: Optional[str] = None
-    market_exclusivity_expiry: Optional[date] = None
+    estimated_peak_sales_usd: int | None = None
+    addressable_market_usd: int | None = None
+    target_patient_annual_count: int | None = None
+    pricing_strategy: str | None = None
+    market_exclusivity_expiry: date | None = None
 
 
 class CompetitiveAsset(BaseModel):
@@ -1381,14 +1379,14 @@ class Decision(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
-    organization_id: Optional[UUID] = None
-    user_id: Optional[UUID] = None
+    organization_id: UUID | None = None
+    user_id: UUID | None = None
     action: StrategicAction = StrategicAction.PURSUE
     is_human_override: bool = False
     ai_suggested_action: StrategicAction = StrategicAction.PURSUE
     clinical_justification: str
     decision_timestamp: datetime = Field(default_factory=datetime.utcnow)
-    checklist: Dict[str, bool] = Field(default_factory=dict)
+    checklist: dict[str, bool] = Field(default_factory=dict)
 
 
 class Recommendation(BaseModel):
@@ -1418,10 +1416,10 @@ class Score(BaseModel):
     asset_id: UUID
     score_type: str = "development_potential"
     numeric_score: float = Field(ge=0.0, le=100.0)
-    confidence_interval_low: Optional[float] = None
-    confidence_interval_high: Optional[float] = None
+    confidence_interval_low: float | None = None
+    confidence_interval_high: float | None = None
     model_lineage: str = "Calibrated Multi-Attribute Engine"
-    components: List[ScoreComponent] = Field(default_factory=list)
+    components: list[ScoreComponent] = Field(default_factory=list)
 
 
 class Prediction(BaseModel):
@@ -1431,7 +1429,7 @@ class Prediction(BaseModel):
     transition_stage: str
     predicted_probability: float = Field(ge=0.0, le=1.0)
     model_version: str = "Model v0.1"
-    calibration_data: Optional[str] = None
+    calibration_data: str | None = None
 
 
 # ==============================================================================
@@ -1459,10 +1457,10 @@ class AuditEvent(BaseModel):
     event_type: AuditEventType
     entity_id: UUID
     entity_type: str
-    actor_id: Optional[UUID] = None
+    actor_id: UUID | None = None
     actor_name: str
     summary: str
-    metadata: Dict[str, Any] = Field(default_factory=dict)
+    metadata: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
@@ -1480,66 +1478,66 @@ class Asset(BaseModel):
 
     # 17 Core Canonical Domain Properties
     development_code: str = ""
-    generic_name: Optional[str] = None
-    former_names: List[str] = Field(default_factory=list)
-    aliases: List[AssetAlias] = Field(default_factory=list)
-    company_codes: List[str] = Field(default_factory=list)
+    generic_name: str | None = None
+    former_names: list[str] = Field(default_factory=list)
+    aliases: list[AssetAlias] = Field(default_factory=list)
+    company_codes: list[str] = Field(default_factory=list)
     target: str = ""
     modality: ModalityCode = ModalityCode.SMALL_MOLECULE
-    mechanism: Optional[str] = None
-    indication: Optional[str] = None
-    disease: Optional[str] = None
-    cancer_subtype: Optional[str] = None
-    biomarker: Optional[str] = None
+    mechanism: str | None = None
+    indication: str | None = None
+    disease: str | None = None
+    cancer_subtype: str | None = None
+    biomarker: str | None = None
     stage: DevelopmentStage = DevelopmentStage.PHASE_II
-    owner: Optional[str] = None
-    developer: Optional[str] = None
-    sponsor: Optional[str] = None
-    originator: Optional[str] = None
+    owner: str | None = None
+    developer: str | None = None
+    sponsor: str | None = None
+    originator: str | None = None
 
     # Identity Set and Relationship Graph
-    identity: Optional[AssetIdentity] = None
-    relationships: List[AssetRelationship] = Field(default_factory=list)
+    identity: AssetIdentity | None = None
+    relationships: list[AssetRelationship] = Field(default_factory=list)
 
     # Legacy & Relational Foreign Keys / Backwards Compatibility
-    modality_id: Optional[UUID] = None
+    modality_id: UUID | None = None
     modality_code: ModalityCode = ModalityCode.SMALL_MOLECULE
-    primary_target_id: Optional[UUID] = None
+    primary_target_id: UUID | None = None
     primary_target_symbol: str = ""
-    primary_moa_id: Optional[UUID] = None
-    primary_moa_name: Optional[str] = None
+    primary_moa_id: UUID | None = None
+    primary_moa_name: str | None = None
 
-    owner_company_id: Optional[UUID] = None
+    owner_company_id: UUID | None = None
     owner_company_name: str = ""
-    developer_company_id: Optional[UUID] = None
-    developer_company_name: Optional[str] = None
-    sponsor_id: Optional[UUID] = None
+    developer_company_id: UUID | None = None
+    developer_company_name: str | None = None
+    sponsor_id: UUID | None = None
 
     current_development_stage: DevelopmentStage = DevelopmentStage.PHASE_II
     status_label: str = "Investigational"
-    primary_indication_id: Optional[UUID] = None
+    primary_indication_id: UUID | None = None
     primary_indication_name: str = ""
 
     is_deprecated: bool = False
-    merged_into_asset_id: Optional[UUID] = None
-    attributes: Dict[str, Any] = Field(default_factory=dict)
+    merged_into_asset_id: UUID | None = None
+    attributes: dict[str, Any] = Field(default_factory=dict)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
     # Relational sub-collections supported directly on Asset aggregate
-    development_codes: List[AssetDevelopmentCode] = Field(default_factory=list)
-    targets: List[Target] = Field(default_factory=list)
-    indications: List[Indication] = Field(default_factory=list)
-    trials: List[Trial] = Field(default_factory=list)
-    publications: List[Publication] = Field(default_factory=list)
-    evidence: List[Evidence] = Field(default_factory=list)
-    outcomes: List[ClinicalOutcome] = Field(default_factory=list)
-    adverse_events: List[AdverseEvent] = Field(default_factory=list)
-    patient_populations: List[Population] = Field(default_factory=list)
-    patents: List[Patent] = Field(default_factory=list)
-    partnerships: List[Partnership] = Field(default_factory=list)
-    regulatory_events: List[RegulatoryEvent] = Field(default_factory=list)
-    ownership_transfers: List[AssetOwnershipTransfer] = Field(default_factory=list)
+    development_codes: list[AssetDevelopmentCode] = Field(default_factory=list)
+    targets: list[Target] = Field(default_factory=list)
+    indications: list[Indication] = Field(default_factory=list)
+    trials: list[Trial] = Field(default_factory=list)
+    publications: list[Publication] = Field(default_factory=list)
+    evidence: list[Evidence] = Field(default_factory=list)
+    outcomes: list[ClinicalOutcome] = Field(default_factory=list)
+    adverse_events: list[AdverseEvent] = Field(default_factory=list)
+    patient_populations: list[Population] = Field(default_factory=list)
+    patents: list[Patent] = Field(default_factory=list)
+    partnerships: list[Partnership] = Field(default_factory=list)
+    regulatory_events: list[RegulatoryEvent] = Field(default_factory=list)
+    ownership_transfers: list[AssetOwnershipTransfer] = Field(default_factory=list)
 
     @field_validator("canonical_slug", mode="before")
     @classmethod
@@ -1673,9 +1671,9 @@ class Asset(BaseModel):
 
         return self
 
-    def build_default_relationships(self) -> List[AssetRelationship]:
+    def build_default_relationships(self) -> list[AssetRelationship]:
         """Constructs directional semantic relationship edges for the asset."""
-        rels: List[AssetRelationship] = []
+        rels: list[AssetRelationship] = []
 
         if self.target:
             rels.append(
@@ -1800,7 +1798,7 @@ class Asset(BaseModel):
         self.relationships = rels
         return rels
 
-    def get_all_identifiers(self) -> List[str]:
+    def get_all_identifiers(self) -> list[str]:
         """Returns all recognized names, codes, former names, and aliases normalized for resolution."""
         identifiers = {normalize_key(self.preferred_name)}
         if self.generic_name:

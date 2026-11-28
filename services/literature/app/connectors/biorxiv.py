@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from app.connectors.base import PageResult, SourceConnector, SourceRecord
@@ -71,7 +71,7 @@ class BioRxivConnector(SourceConnector):
             return None
         for fmt in ["%Y-%m-%d", "%Y-%m-%d %H:%M:%S"]:
             try:
-                return datetime.strptime(value, fmt).replace(tzinfo=timezone.utc)
+                return datetime.strptime(value, fmt).replace(tzinfo=UTC)
             except ValueError:
                 continue
         return None

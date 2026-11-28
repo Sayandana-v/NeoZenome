@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import List
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, status
 
 from .engine import CommercialOpportunityEngine
 from .models import (
@@ -20,8 +19,8 @@ def get_commercial_engine() -> CommercialOpportunityEngine:
     return _engine
 
 
-@router.get("/benchmarks", response_model=List[CommercialOpportunityProfile])
-def list_benchmark_commercial_profiles() -> List[CommercialOpportunityProfile]:
+@router.get("/benchmarks", response_model=list[CommercialOpportunityProfile])
+def list_benchmark_commercial_profiles() -> list[CommercialOpportunityProfile]:
     """
     Returns commercial opportunity intelligence profiles across canonical oncology benchmark assets
     (Zongertinib, Tucatinib, Neratinib, Poziotinib, and OX-HER2-01).
@@ -58,8 +57,8 @@ def get_asset_commercial_profile(asset_id: str) -> CommercialOpportunityProfile:
     return profile
 
 
-@router.get("/asset/{asset_id}/assumptions", response_model=List[CommercialAssumptionRecord])
-def get_asset_commercial_assumptions(asset_id: str) -> List[CommercialAssumptionRecord]:
+@router.get("/asset/{asset_id}/assumptions", response_model=list[CommercialAssumptionRecord])
+def get_asset_commercial_assumptions(asset_id: str) -> list[CommercialAssumptionRecord]:
     """
     Returns the audited assumptions list for an asset with explicit epistemic provenance
     (Observed, Externally sourced, Modeled, Assumed, or Unknown).

@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import asyncio
 import time
-from datetime import date
-from typing import Any, Callable, Dict, List, Optional
+from collections.abc import Callable
+from typing import Any
 from uuid import UUID, uuid4
 
 from app.opportunity_engine.domain.entity_resolution import CanonicalAssetResolver
+
 from .extractor import MultiDomainBiomedicalExtractor
 from .models import (
     ExtractedObservation,
@@ -34,7 +35,7 @@ class PubMedIngestionService:
 
     def __init__(
         self,
-        resolver: Optional[CanonicalAssetResolver] = None,
+        resolver: CanonicalAssetResolver | None = None,
         max_retries: int = 3,
         backoff_seconds: float = 0.5,
     ) -> None:
@@ -43,16 +44,20 @@ class PubMedIngestionService:
         self.backoff_seconds = backoff_seconds
 
         # In-memory storage stores (replicated with PostgreSQL migrations)
-        self.articles_by_pmid: Dict[str, PubMedArticleRecord] = {}
-        self.articles_by_hash: Dict[str, PubMedArticleRecord] = {}
-        self.observations_by_pmid: Dict[str, List[ExtractedObservation]] = {}
-        self.quality_reports_by_pmid: Dict[str, PubMedQualityReport] = {}
-        self.audit_logs: List[IngestionResult] = []
+        self.articles_by_pmid: dict[str, PubMedArticleRecord] = {}
+        self.articles_by_hash: dict[str, PubMedArticleRecord] = {}
+        self.observations_by_pmid: dict[str, list[ExtractedObservation]] = {}
+        self.quality_reports_by_pmid: dict[str, PubMedQualityReport] = {}
+        self.audit_logs: list[IngestionResult] = []
         self._bootstrap_benchmark_assets()
 
     def _bootstrap_benchmark_assets(self) -> None:
         """Pre-registers canonical oncology assets into the resolver index."""
-        from app.opportunity_engine.domain.canonical_model import Asset, AssetAlias, AssetDevelopmentCode
+        from app.opportunity_engine.domain.canonical_model import (
+            Asset,
+            AssetAlias,
+            AssetDevelopmentCode,
+        )
         zong_id = UUID("33333333-3333-3333-3333-333333333333")
         if not self.resolver.get_asset(zong_id):
             zong_asset = Asset(
@@ -90,7 +95,7 @@ class PubMedIngestionService:
     async def ingest_article(
         self,
         record: PubMedArticleRecord,
-        fetcher_fn: Optional[Callable[[], Any]] = None,
+        fetcher_fn: Callable[[], Any] | None = None,
         force_reprocess: bool = False,
         run_quality_checks: bool = True,
     ) -> IngestionResult:
@@ -144,7 +149,7 @@ class PubMedIngestionService:
                             retry_count=retries,
                             content_hash=record.content_hash,
                             execution_duration_ms=duration,
-                            error_message=f"Ingestion failed after {self.max_retries} retries: {str(e)}",
+                            error_message=f"Ingestion failed after {self.max_retries} retries: {e!s}",
                         )
                         self.audit_logs.append(res)
                         return res
@@ -205,10 +210,10 @@ class PubMedIngestionService:
 
     async def batch_ingest_articles(
         self,
-        records: List[PubMedArticleRecord],
+        records: list[PubMedArticleRecord],
         force_reprocess: bool = False,
         run_quality_checks: bool = True,
-    ) -> List[IngestionResult]:
+    ) -> list[IngestionResult]:
         """Ingests a collection of PubMed articles with deduplication and quality scoring."""
         results = []
         for r in records:
@@ -220,14 +225,14 @@ class PubMedIngestionService:
             results.append(res)
         return results
 
-    def get_article(self, pmid: str) -> Optional[PubMedArticleRecord]:
+    def get_article(self, pmid: str) -> PubMedArticleRecord | None:
         return self.articles_by_pmid.get(pmid)
 
     def get_observations(
         self,
         pmid: str,
-        category: Optional[ExtractionCategory] = None,
-    ) -> List[ExtractedObservation]:
+        category: ExtractionCategory | None = None,
+    ) -> list[ExtractedObservation]:
         obs = self.observations_by_pmid.get(pmid, [])
         if not category:
             return obs
@@ -246,6 +251,6 @@ class PubMedIngestionService:
 
         return [o for o in obs if o.extraction_category in target_cats]
 
-    def get_quality_report(self, pmid: str) -> Optional[PubMedQualityReport]:
+    def get_quality_report(self, pmid: str) -> PubMedQualityReport | None:
         return self.quality_reports_by_pmid.get(pmid)
 

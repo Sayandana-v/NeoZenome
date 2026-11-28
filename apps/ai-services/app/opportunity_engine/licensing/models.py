@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any
 from uuid import UUID, uuid4
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-
 
 MANDATORY_FTO_DISCLAIMER = (
     "DISCLAIMER: IP analysis provided is competitive and scientific decision intelligence, "
@@ -96,7 +95,7 @@ class PatentFamily(BaseModel):
     family_id: str
     title: str
     earliest_priority_date: date
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class PatentRecord(BaseModel):
@@ -107,23 +106,23 @@ class PatentRecord(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
-    family_id: Optional[str] = None
+    family_id: str | None = None
     patent_number: str
     title: str
     assignee: str
-    inventors: List[str] = Field(default_factory=list)
+    inventors: list[str] = Field(default_factory=list)
     jurisdiction: PatentJurisdiction
     filing_date: date
     priority_date: date
     expiration_date: date
-    grant_date: Optional[date] = None
+    grant_date: date | None = None
     status: PatentStatus = PatentStatus.GRANTED
-    claim_types: List[PatentClaimType] = Field(default_factory=list)
-    composition_of_matter_expiry: Optional[date] = None
+    claim_types: list[PatentClaimType] = Field(default_factory=list)
+    composition_of_matter_expiry: date | None = None
     source_citation: str
-    source_url: Optional[str] = None
+    source_url: str | None = None
     is_verified_evidence: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -140,21 +139,21 @@ class OwnershipAndDealEvent(BaseModel):
     id: UUID = Field(default_factory=uuid4)
     asset_id: UUID
     deal_type: DealType
-    licensor: Optional[str] = None
-    licensee: Optional[str] = None
-    partner: Optional[str] = None
+    licensor: str | None = None
+    licensee: str | None = None
+    partner: str | None = None
     territory: str = "Global"
     effective_date: date
-    disclosed_upfront_usd: Optional[int] = None
-    disclosed_milestones_usd: Optional[int] = None
-    royalty_rate_pct: Optional[str] = None
-    funding_round: Optional[str] = None
-    investors: List[str] = Field(default_factory=list)
+    disclosed_upfront_usd: int | None = None
+    disclosed_milestones_usd: int | None = None
+    royalty_rate_pct: str | None = None
+    funding_round: str | None = None
+    investors: list[str] = Field(default_factory=list)
     summary: str
     source_citation: str
-    source_url: Optional[str] = None
+    source_url: str | None = None
     is_verified_evidence: bool = True
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @field_validator("deal_type", mode="before")
     @classmethod
@@ -187,19 +186,19 @@ class AssetOwnershipProfile(BaseModel):
     developer: str
     originator: str
     current_owner: str
-    former_owners: List[str] = Field(default_factory=list)
-    academic_origin: Optional[str] = None
-    partner: Optional[str] = None
+    former_owners: list[str] = Field(default_factory=list)
+    academic_origin: str | None = None
+    partner: str | None = None
     licensing_status: LicensingStatus = LicensingStatus.UNKNOWN
     licensing_status_rationale: str = ""
     licensing_status_verified: bool = False
-    licensing_verification_source: Optional[str] = None
-    deal_history: List[OwnershipAndDealEvent] = Field(default_factory=list)
-    patents: List[PatentRecord] = Field(default_factory=list)
+    licensing_verification_source: str | None = None
+    deal_history: list[OwnershipAndDealEvent] = Field(default_factory=list)
+    patents: list[PatentRecord] = Field(default_factory=list)
     fto_disclaimer: str = MANDATORY_FTO_DISCLAIMER
     content_hash: str = ""
-    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @field_validator("licensing_status", mode="before")
     @classmethod
@@ -235,9 +234,7 @@ class AssetOwnershipProfile(BaseModel):
 
 class UnverifiedLicensingAssertionError(ValueError):
     """Raised when 'licensing available' is asserted without verified evidence."""
-    pass
 
 
 class ProhibitedFTOAssertionError(ValueError):
     """Raised when an attempt is made to claim Freedom to Operate (FTO)."""
-    pass

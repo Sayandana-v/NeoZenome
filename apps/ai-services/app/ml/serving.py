@@ -12,7 +12,7 @@ Real-time, low-latency prediction service with:
 from __future__ import annotations
 
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
@@ -21,7 +21,6 @@ from .algorithms import (
     LogisticRegressionModel,
     RandomForestBaseline,
 )
-from .dataset import DatasetBuilder
 from .explainability import ExplainabilityEngine
 from .features import FeatureStore
 from .models import (
@@ -33,7 +32,6 @@ from .models import (
     PredictionFailure,
     StoredPrediction,
 )
-from .pipeline import TrainingPipeline
 from .prediction_store import PredictionStore
 from .registry import ModelRegistry
 
@@ -61,19 +59,8 @@ class ModelServingEngine:
         self._ensure_baseline_champion()
 
     def _ensure_baseline_champion(self) -> None:
-        """Bootstraps a default production champion model if registry is empty."""
-        if self.registry.get_production_model() is None:
-            builder = DatasetBuilder(feature_store=self.feature_store)
-            dataset = builder.build_dataset(name="bootstrap_opportunity_v1")
-            pipeline = TrainingPipeline()
-            model = pipeline.train(
-                dataset=dataset,
-                architecture=ModelArchitecture.LOGISTIC_REGRESSION,
-                stage=ModelStage.PRODUCTION,
-                model_name="opportunity_pursuit_logistic_regression",
-                model_version="v1.0.0",
-            )
-            self.registry.register(model)
+        """Do not bootstrap production models from unverified or synthetic data."""
+        return
 
     def _resolve_model(self, request: InferenceRequest) -> ModelArtifact:
         if request.model_version:
@@ -115,7 +102,7 @@ class ModelServingEngine:
 
     def _resolve_input_snapshot(self, model: ModelArtifact, request: InferenceRequest, feature_version: str) -> tuple[dict, dict]:
         asset_id = request.asset_id or request.entity_id
-        cutoff = request.prediction_cutoff or model.training_cutoff or datetime.now(timezone.utc).date()
+        cutoff = request.prediction_cutoff or model.training_cutoff or datetime.now(UTC).date()
         tenant_id = request.tenant_id or model.tenant_id
 
         metadata: dict[str, Any] = {}
@@ -373,7 +360,7 @@ class ModelServingEngine:
             except Exception:
                 confidence = None
         pred_id = uuid4()
-        pred_time = datetime.now(timezone.utc)
+        pred_time = datetime.now(UTC)
         latency_ms = round((time.perf_counter() - start_time) * 1000, 2)
 
         explanation = ExplainabilityEngine.explain_prediction(
@@ -416,7 +403,7 @@ class ModelServingEngine:
             confidence=confidence,
             predicted_probability=round(prob, 4),
             predicted_class=pred,
-            prediction_cutoff=request.prediction_cutoff or model.training_cutoff or datetime.now(timezone.utc).date(),
+            prediction_cutoff=request.prediction_cutoff or model.training_cutoff or datetime.now(UTC).date(),
             prediction_timestamp=pred_time,
             features_used={name: float(features[name]) for name in model.feature_names},
             explanation=explanation,

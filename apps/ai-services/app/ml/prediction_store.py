@@ -7,7 +7,7 @@ for auditing, model calibration tracking, and drift detection.
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from uuid import UUID
 
 from .models import ModelMonitoringReport, PredictionFailure, StoredPrediction
@@ -133,7 +133,7 @@ class PredictionStore:
         if existing is None:
             raise KeyError(f"Prediction '{prediction_id}' not found in prediction store.")
 
-        obs_date = observed_date or datetime.now(timezone.utc).date()
+        obs_date = observed_date or datetime.now(UTC).date()
         updated = existing.model_copy(
             update={
                 "actual_outcome": actual_outcome,

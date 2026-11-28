@@ -12,10 +12,10 @@ from .router import router as discover_router
 
 __all__ = [
     "DiscoverEngine",
-    "NaturalLanguageQueryParser",
-    "StructuredDiscoverFilters",
-    "RankedDiscoverMatch",
     "DiscoverQueryRequest",
     "DiscoverQueryResult",
+    "NaturalLanguageQueryParser",
+    "RankedDiscoverMatch",
+    "StructuredDiscoverFilters",
     "discover_router",
 ]

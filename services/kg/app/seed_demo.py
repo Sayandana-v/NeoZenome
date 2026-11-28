@@ -3,8 +3,8 @@ from __future__ import annotations
 import asyncio
 from uuid import UUID
 
-from app.core.config import get_settings
 from app.core.canonical_security import CanonicalPrincipal
+from app.core.config import get_settings
 from app.database.canonical_store import canonical_store
 from app.schemas.canonical import (
     AliasInput,

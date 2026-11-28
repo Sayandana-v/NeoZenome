@@ -11,6 +11,7 @@ FROM base AS deps
 COPY services/literature/requirements.txt ./
 
 RUN pip install \
+    --index-url https://pypi.org/simple \
     --upgrade pip \
     --default-timeout=1000 \
     --retries=20 \

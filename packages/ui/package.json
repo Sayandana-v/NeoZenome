@@ -23,7 +23,7 @@
   },
   "scripts": {
     "build:css": "tailwindcss -i ./src/styles.css -o ./dist/styles.css",
-    "build": "tsup src/index.ts src/components/scientific/GraphViewer.tsx src/components/scientific/DockingViewer.tsx --format esm,cjs --dts --external react && pnpm run build:css",
+    "build": "tsup src/index.ts src/components/scientific/GraphViewer.tsx src/components/scientific/DockingViewer.tsx --format esm,cjs --dts --external react && corepack pnpm run build:css",
     "dev": "tsup src/index.ts src/components/scientific/GraphViewer.tsx src/components/scientific/DockingViewer.tsx --format esm,cjs --external react --watch",
     "lint": "eslint src --max-warnings 0",
     "typecheck": "tsc --noEmit",

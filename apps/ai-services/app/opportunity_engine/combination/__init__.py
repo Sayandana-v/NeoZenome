@@ -21,8 +21,9 @@ from .models import (
 from .router import router as combination_router
 
 __all__ = [
-    "CombinationIntelligenceEngine",
+    "COMBINATION_INTELLIGENCE_DISCLAIMER",
     "ClinicalEvidenceEvaluation",
+    "CombinationIntelligenceEngine",
     "CombinationIntelligenceProfile",
     "CombinationValidationStatus",
     "CompetitiveCombinationReference",
@@ -36,6 +37,5 @@ __all__ = [
     "RecommendedCombinationStrategy",
     "ToxicityOverlapEvaluation",
     "ToxicityOverlapSeverity",
-    "COMBINATION_INTELLIGENCE_DISCLAIMER",
     "combination_router",
 ]

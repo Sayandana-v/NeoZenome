@@ -14,10 +14,12 @@ import {
   Cell
 } from "recharts"
 
+type ChartDatum = Record<string, string | number | null | undefined>
+
 const COLORS = ['hsl(var(--primary))', 'hsl(var(--secondary-foreground))', 'hsl(var(--destructive))', 'hsl(var(--muted-foreground))']
 
 export interface LineChartProps {
-  data: any[]
+  data: ChartDatum[]
   xAxisKey: string
   lineKey: string
   height?: number
@@ -38,7 +40,7 @@ export function SimpleLineChart({ data, xAxisKey, lineKey, height = 300 }: LineC
 }
 
 export interface BarChartProps {
-  data: any[]
+  data: ChartDatum[]
   xAxisKey: string
   barKey: string
   height?: number
@@ -59,7 +61,7 @@ export function SimpleBarChart({ data, xAxisKey, barKey, height = 300 }: BarChar
 }
 
 export interface PieChartProps {
-  data: any[]
+  data: ChartDatum[]
   nameKey: string
   valueKey: string
   height?: number

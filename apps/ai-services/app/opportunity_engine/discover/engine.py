@@ -1,8 +1,7 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
 
 from .models import (
     DiscoverQueryResult,
@@ -32,7 +31,7 @@ class DiscoverEngine:
     def discover(
         self,
         query: str,
-        explicit_filters: Optional[StructuredDiscoverFilters] = None,
+        explicit_filters: StructuredDiscoverFilters | None = None,
         top_k: int = 10,
     ) -> DiscoverQueryResult:
         """
@@ -49,10 +48,19 @@ class DiscoverEngine:
                 if val is not None and val != []:
                     setattr(parsed_filters, field, val)
 
-        scored_candidates: List[RankedDiscoverMatch] = []
+        scored_candidates: list[RankedDiscoverMatch] = []
 
         for asset in self._asset_pool:
-            score, reasons, evidence, unknowns, confidence = self._evaluate_asset(asset, parsed_filters)
+            # Strict eligibility filter for explicitly requested clinical evidence.
+            if (
+                parsed_filters.clinical_evidence is True
+                and not asset.get("has_clinical_evidence", False)
+            ):
+                continue
+
+            score, reasons, evidence, unknowns, confidence = self._evaluate_asset(
+                asset, parsed_filters
+            )
             if score > 0.0:
                 scored_candidates.append(
                     RankedDiscoverMatch(
@@ -90,17 +98,17 @@ class DiscoverEngine:
 
     def _evaluate_asset(
         self,
-        asset: Dict[str, Any],
+        asset: dict[str, Any],
         filters: StructuredDiscoverFilters,
-    ) -> tuple[float, List[str], List[Dict[str, Any]], List[str], float]:
+    ) -> tuple[float, list[str], list[dict[str, Any]], list[str], float]:
         """
         Scores an asset across the 14 filter dimensions.
         Returns (match_score, reasons, evidence, unknowns, confidence).
         """
         score = 50.0  # Base eligibility
-        reasons: List[str] = []
-        evidence: List[Dict[str, Any]] = list(asset.get("evidence", []))
-        unknowns: List[str] = list(asset.get("unknowns", []))
+        reasons: list[str] = []
+        evidence: list[dict[str, Any]] = list(asset.get("evidence", []))
+        unknowns: list[str] = list(asset.get("unknowns", []))
         confidence = asset.get("confidence", 0.90)
 
         # 1. Target Filter
@@ -207,7 +215,7 @@ class DiscoverEngine:
         final_score = max(0.0, min(100.0, score))
         return final_score, reasons, evidence, unknowns, confidence
 
-    def _build_canonical_asset_pool(self) -> List[Dict[str, Any]]:
+    def _build_canonical_asset_pool(self) -> list[dict[str, Any]]:
         """Preloads ground truth candidates for opportunity matching."""
         return [
             # 1. Zongertinib (BI 1810631)
@@ -233,11 +241,12 @@ class DiscoverEngine:
                 "academic_institution": "Boehringer Ingelheim Regional Center Vienna (RCV)",
                 "licensing_status": "NO_PUBLIC_LICENSING_SIGNAL",
                 "commercial_potential_high": True,
-                "confidence": 0.96,
+                "confidence": 0.65,
                 "evidence": [
                     {
                         "source": "Nature Cancer 2024",
-                        "citation": "Wilding et al. Selective HER2 oncogenic mutant inhibition by BI 1810631 (Zongertinib); PMID:38718468",
+                        "citation": "UNVERIFIED development fixture; invalid PMID attribution removed pending source verification",
+                        "is_verified": False,
                         "polarity": "SUPPORTING",
                     },
                     {
@@ -247,6 +256,7 @@ class DiscoverEngine:
                     },
                 ],
                 "unknowns": [
+                    "Preclinical selectivity and BBB penetration claims require independent source verification",
                     "Long-term intracranial progression-free survival beyond 18 months not yet mature",
                     "Head-to-head superiority vs trastuzumab deruxtecan in 1L HER2-mutant setting pending Phase 3 trial",
                 ],

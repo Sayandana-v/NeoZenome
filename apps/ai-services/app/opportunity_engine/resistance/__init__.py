@@ -16,16 +16,16 @@ from .models import (
 from .router import router as resistance_router
 
 __all__ = [
-    "ResistanceIntelligenceEngine",
+    "RESISTANCE_INTELLIGENCE_DISCLAIMER",
     "EscapeMechanism",
     "EvaluateResistanceRequest",
     "ImpactSeverity",
     "PotentialIntervention",
     "ResistanceCategory",
     "ResistanceClassification",
+    "ResistanceIntelligenceEngine",
     "ResistanceInterventionComparison",
     "ResistanceRiskProfile",
     "ResistanceRiskTier",
-    "RESISTANCE_INTELLIGENCE_DISCLAIMER",
     "resistance_router",
 ]

@@ -1,7 +1,14 @@
-from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+
 from app.core.canonical_security import CanonicalPrincipal, get_canonical_principal
-from app.schemas.nodes import NodeCreate, NodeUpdate, NodeResponse, NodeListResponse, VALID_LABELS
+from app.schemas.nodes import (
+    VALID_LABELS,
+    NodeCreate,
+    NodeListResponse,
+    NodeResponse,
+    NodeUpdate,
+)
 from app.services.graph_service import GraphService
 from app.utils.logging import get_logger
 
@@ -13,10 +20,10 @@ async def create_node(node_in: NodeCreate, principal: CanonicalPrincipal = Depen
     try:
         return await GraphService.create_node(node_in, principal)
     except Exception as e:
-        logger.error(f"Failed to create node: {str(e)}", exc_info=True)
+        logger.exception("Failed to create node")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to create node: {str(e)}"
+            detail=f"Failed to create node: {e!s}"
         )
 
 @router.get("/{id}", response_model=NodeResponse)
@@ -32,10 +39,10 @@ async def get_node(id: str, principal: CanonicalPrincipal = Depends(get_canonica
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error fetching node '{id}': {str(e)}", exc_info=True)
+        logger.exception("Error fetching node '{id}'")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Error fetching node: {str(e)}"
+            detail=f"Error fetching node: {e!s}"
         )
 
 @router.put("/{id}", response_model=NodeResponse)
@@ -51,10 +58,10 @@ async def update_node(id: str, node_in: NodeUpdate, principal: CanonicalPrincipa
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to update node '{id}': {str(e)}", exc_info=True)
+        logger.exception("Failed to update node '{id}'")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to update node: {str(e)}"
+            detail=f"Failed to update node: {e!s}"
         )
 
 @router.delete("/{id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -69,15 +76,15 @@ async def delete_node(id: str, principal: CanonicalPrincipal = Depends(get_canon
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Failed to delete node '{id}': {str(e)}", exc_info=True)
+        logger.exception("Failed to delete node '{id}'")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to delete node: {str(e)}"
+            detail=f"Failed to delete node: {e!s}"
         )
 
 @router.get("", response_model=NodeListResponse)
 async def list_nodes(
-    label: Optional[str] = Query(None, description="Filter nodes by label type"),
+    label: str | None = Query(None, description="Filter nodes by label type"),
     page: int = Query(1, ge=1, description="Page number"),
     size: int = Query(20, ge=1, le=100, description="Items per page"),
     principal: CanonicalPrincipal = Depends(get_canonical_principal)
@@ -91,8 +98,8 @@ async def list_nodes(
         nodes, total = await GraphService.list_nodes(label=label, page=page, size=size, principal=principal)
         return NodeListResponse(nodes=nodes, total=total, page=page, size=size)
     except Exception as e:
-        logger.error(f"Failed to list nodes: {str(e)}", exc_info=True)
+        logger.exception("Failed to list nodes")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to list nodes: {str(e)}"
+            detail=f"Failed to list nodes: {e!s}"
         )

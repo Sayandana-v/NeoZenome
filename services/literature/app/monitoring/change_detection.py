@@ -6,7 +6,6 @@ from collections.abc import Mapping
 from typing import Any
 from uuid import UUID, uuid5
 
-
 _EVENT_NAMESPACE = UUID("c09d9ea5-3a79-4577-9eb0-8870026623b7")
 _TRANSPORT_KEYS = frozenset(
     {

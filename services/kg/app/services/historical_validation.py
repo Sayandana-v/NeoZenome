@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
-from math import ceil
+from math import ceil, isnan
 from typing import Any
 
 REQUIRED_RECORD_FIELDS = ("asset_id", "label", "score")
@@ -23,7 +23,7 @@ def _safe_float(value: Any, context: str) -> float:
         result = float(value)
     except (TypeError, ValueError) as exc:  # pragma: no cover - defensive validation
         raise HistoricalValidationError(f"{context} must be numeric") from exc
-    if result != result:
+    if isnan(result):
         raise HistoricalValidationError(f"{context} must not be NaN")
     return result
 

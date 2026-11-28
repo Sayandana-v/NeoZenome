@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-from typing import Optional
-from fastapi import APIRouter, Query, status
+from fastapi import APIRouter, Query
 
 from .engine import DiscoverEngine
 from .models import (

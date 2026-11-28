@@ -43,6 +43,7 @@ func NewRouter(cfg config.Config) http.Handler {
 	r.Get("/readyz", healthHandler)
 
 	routes := map[string]string{
+		"/api/v1/models":          cfg.AIServicesURL,
 		"/api/v1/auth":            cfg.AuthServiceURL,
 		"/api/v1/organizations":   cfg.AuthServiceURL,
 		"/api/v1/papers":          cfg.LiteratureServiceURL,
@@ -59,12 +60,20 @@ func NewRouter(cfg config.Config) http.Handler {
 		"/api/v1/ai":              cfg.AIServicesURL,
 		"/api/v1/knowledge":       cfg.KnowledgeServiceURL,
 	}
+             researchCopilotProxy := newReverseProxy(
+                "/api/v1/ai/research/copilot",
+                cfg.AIServicesURL,
+        )
 
-	for prefix, target := range routes {
-		proxy := newReverseProxy(prefix, target)
-		r.Mount(prefix, http.StripPrefix("", proxy))
-	}
+        r.Post("/api/v1/ai/research/copilot", func(w http.ResponseWriter, req *http.Request) {
+                req.URL.Path = "/api/research/copilot"
+                researchCopilotProxy.ServeHTTP(w, req)
+        })
 
+        for prefix, target := range routes {
+                proxy := newReverseProxy(prefix, target)
+                r.Mount(prefix, http.StripPrefix("", proxy))
+        }   
 	return r
 }
 

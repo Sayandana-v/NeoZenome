@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
-from uuid import UUID, uuid4
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -42,22 +41,22 @@ class PopulationRecommendation(BaseModel):
     disease_subtype: str
 
     # Biomarker & Molecular Criteria
-    mutation: Optional[str] = Field(default=None, description="e.g. HER2 L755S, V777L, Exon 20 insertion")
-    expression: Optional[str] = Field(default=None, description="e.g. ER-positive, HER2-low")
-    amplification: Optional[str] = Field(default=None, description="e.g. HER2 non-amplified (FISH ratio < 2.0), HER2-amplified (IHC 3+)")
-    protein_expression: Optional[str] = Field(default=None, description="e.g. ER Allred 7-8, HER2 IHC 1+")
+    mutation: str | None = Field(default=None, description="e.g. HER2 L755S, V777L, Exon 20 insertion")
+    expression: str | None = Field(default=None, description="e.g. ER-positive, HER2-low")
+    amplification: str | None = Field(default=None, description="e.g. HER2 non-amplified (FISH ratio < 2.0), HER2-amplified (IHC 3+)")
+    protein_expression: str | None = Field(default=None, description="e.g. ER Allred 7-8, HER2 IHC 1+")
     biomarker: str = Field(description="Primary diagnostic biomarker identifier")
 
     # Clinical & Cohort Criteria
     line_of_therapy: str = Field(description="e.g. 1L, 2L+, Extended Adjuvant")
-    prior_therapy: List[str] = Field(default_factory=list, description="e.g. CDK4/6 inhibitor, Trastuzumab, Chemotherapy")
-    resistance_state: Optional[str] = Field(default=None, description="e.g. Post-CDK4/6 progression, Anti-HER2 refractory")
+    prior_therapy: list[str] = Field(default_factory=list, description="e.g. CDK4/6 inhibitor, Trastuzumab, Chemotherapy")
+    resistance_state: str | None = Field(default=None, description="e.g. Post-CDK4/6 progression, Anti-HER2 refractory")
     cns_status: str = Field(description="e.g. Active brain metastases, Treated/stable, or No CNS involvement")
 
     # Rationale & Evidence Provenance
     mechanistic_rationale: str
     evidence_summary: str
-    evidence_citations: List[Dict[str, Any]] = Field(default_factory=list, description="Citations supporting population suitability")
+    evidence_citations: list[dict[str, Any]] = Field(default_factory=list, description="Citations supporting population suitability")
 
 
 class BiomarkerStrategy(BaseModel):
@@ -70,8 +69,8 @@ class BiomarkerStrategy(BaseModel):
     assay_modality: str = Field(description="e.g. NGS liquid biopsy (ctDNA), tissue panel, IHC/FISH")
     stratification_hypothesis: str
     feasibility: str
-    companion_diagnostic: Optional[str] = None
-    co_testing_requirements: List[str] = Field(default_factory=list)
+    companion_diagnostic: str | None = None
+    co_testing_requirements: list[str] = Field(default_factory=list)
 
 
 # ==============================================================================
@@ -110,7 +109,7 @@ class AssetPatientMatchProfile(BaseModel):
 
     # Regulatory Disclaimer
     disclaimer: str = Field(default=POPULATION_INTELLIGENCE_DISCLAIMER)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -123,15 +122,15 @@ class PatientCohortQuery(BaseModel):
     Example: 'ER+/HER2-mutant breast cancer after CDK4/6 progression'
     """
     disease_subtype: str = Field(default="HR+/HER2- Metastatic Breast Cancer")
-    mutation: Optional[str] = Field(default="HER2 L755S / V777L")
-    expression: Optional[str] = Field(default="ER-positive")
-    amplification: Optional[str] = Field(default="HER2 non-amplified (IHC 1+/2+, FISH negative)")
-    protein_expression: Optional[str] = Field(default="ER high (Allred 8)")
-    biomarker: Optional[str] = Field(default="ER+/HER2-mutant")
-    prior_therapy: List[str] = Field(default_factory=lambda: ["CDK4/6 inhibitor (e.g. palbociclib)", "Aromatase inhibitor"])
-    resistance_state: Optional[str] = Field(default="Post-CDK4/6 progression")
-    line_of_therapy: Optional[str] = Field(default="2L+ Metastatic")
-    cns_status: Optional[str] = Field(default="Active or potential brain metastases")
+    mutation: str | None = Field(default="HER2 L755S / V777L")
+    expression: str | None = Field(default="ER-positive")
+    amplification: str | None = Field(default="HER2 non-amplified (IHC 1+/2+, FISH negative)")
+    protein_expression: str | None = Field(default="ER high (Allred 8)")
+    biomarker: str | None = Field(default="ER+/HER2-mutant")
+    prior_therapy: list[str] = Field(default_factory=lambda: ["CDK4/6 inhibitor (e.g. palbociclib)", "Aromatase inhibitor"])
+    resistance_state: str | None = Field(default="Post-CDK4/6 progression")
+    line_of_therapy: str | None = Field(default="2L+ Metastatic")
+    cns_status: str | None = Field(default="Active or potential brain metastases")
 
 
 class CandidateAssetMatchRank(BaseModel):
@@ -141,17 +140,17 @@ class CandidateAssetMatchRank(BaseModel):
     rank: int
     population_fit: str
     mechanistic_synergy: str
-    recommended_combination: Optional[str] = None
-    evidence_citations: List[str] = Field(default_factory=list)
+    recommended_combination: str | None = None
+    evidence_citations: list[str] = Field(default_factory=list)
 
 
 class PatientMatchScenarioResponse(BaseModel):
     query: PatientCohortQuery
     best_matched_asset: AssetPatientMatchProfile
-    ranked_candidates: List[CandidateAssetMatchRank] = Field(default_factory=list)
+    ranked_candidates: list[CandidateAssetMatchRank] = Field(default_factory=list)
     interpretation: str
     disclaimer: str = Field(default=POPULATION_INTELLIGENCE_DISCLAIMER)
-    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    evaluated_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 # ==============================================================================
@@ -162,7 +161,7 @@ class PatientProfileQuery(BaseModel):
     target: str = "HER2"
     indication: str = "Breast Cancer"
     setting: str = "Metastatic"
-    mutations: List[str] = Field(
+    mutations: list[str] = Field(
         default=["HER2 L755S", "HER2 V777L"],
         description="e.g. HER2 L755S, HER2 V777L, HER2 exon 20 insertion, HER2 amplification",
     )
@@ -171,7 +170,7 @@ class PatientProfileQuery(BaseModel):
         description="e.g. ER-positive, ER-negative, HER2-amplified (IHC 3+)",
     )
     has_cns_metastases: bool = True
-    prior_therapies: List[str] = Field(
+    prior_therapies: list[str] = Field(
         default=["CDK4/6 inhibitor (palbociclib)", "Letrozole", "Fulvestrant"]
     )
 
@@ -183,13 +182,13 @@ class PatientMatchItem(BaseModel):
     match_tier: str
     rationale: str
     recommended_combination: str
-    resistance_risks_identified: List[str]
+    resistance_risks_identified: list[str]
     cns_benefit_expected: bool
 
 
 class PatientMatchResult(BaseModel):
     patient_query: PatientProfileQuery
-    matches: List[PatientMatchItem]
+    matches: list[PatientMatchItem]
     biomarker_interpretation: str
     calculation_lineage: str
 
