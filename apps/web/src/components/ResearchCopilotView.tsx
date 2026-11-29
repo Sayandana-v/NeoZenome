@@ -177,10 +177,7 @@ export function ResearchCopilotView() {
     <div className="flex-1 overflow-y-auto bg-[#f8fafc] px-4 py-5 text-slate-800 sm:px-6">
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-slate-200 pb-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Evidence-grounded research
-          </p>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900">
+          <h1 className="text-2xl font-bold text-slate-900">
             Research Copilot
           </h1>
           <p className="mt-1 max-w-4xl text-sm text-slate-600">
