@@ -473,7 +473,7 @@ export function EvaluateView() {
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 57 Core APIs · Prompt 54–55 decision and WHY
+            Core APIs · Decision and WHY
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Evaluate asset

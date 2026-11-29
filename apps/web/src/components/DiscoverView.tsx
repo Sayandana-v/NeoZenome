@@ -312,7 +312,7 @@ export function DiscoverView() {
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 58 · Opportunity Discovery
+            Opportunity Discovery
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900">
             Discover opportunities

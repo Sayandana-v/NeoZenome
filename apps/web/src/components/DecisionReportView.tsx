@@ -276,7 +276,7 @@ export function DecisionReportView() {
       <div className="mx-auto max-w-6xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 68 · Decision report
+            Decision report
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
             Asset Decision Report

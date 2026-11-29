@@ -209,7 +209,7 @@ export function CompareView({
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 59 Compare API
+            Compare API
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
             Compare assets

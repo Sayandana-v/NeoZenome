@@ -254,7 +254,7 @@ export function BacktestView({ assets: suppliedAssets }: BacktestViewProps) {
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 60 Backtest API
+            Backtest API
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
             Historical backtest

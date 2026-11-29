@@ -178,7 +178,7 @@ export function ResearchCopilotView() {
       <div className="mx-auto max-w-5xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 67 · Evidence-grounded research
+            Evidence-grounded research
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
             Research Copilot

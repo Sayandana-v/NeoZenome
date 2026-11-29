@@ -405,14 +405,14 @@ export function OpportunitiesView({
       <div className="mx-auto max-w-7xl">
         <header className="border-b border-slate-200 pb-4">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Prompt 66 · Evidence-backed opportunity command center
+            Evidence-backed opportunity command center
           </p>
           <h1 className="mt-1 text-2xl font-bold text-slate-900">
             Opportunities
           </h1>
           <p className="mt-1 max-w-4xl text-sm text-slate-600">
             Canonical assets, Master Decision Engine results, WHY explanations,
-            and Prompt 56 ranked actions. Categories are mapped from supported
+            and ranked actions. Categories are mapped from supported
             API fields; this workspace does not create assignments or workflow
             state.
           </p>
@@ -655,7 +655,7 @@ function OpportunityCard({
 
               <section className="mt-3 rounded-lg border border-slate-200 p-3">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  Prompt 56 next recommended action
+                  Next recommended action
                 </h3>
                 {nextAction ? (
                   <>
