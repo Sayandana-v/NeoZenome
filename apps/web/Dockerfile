@@ -31,6 +31,7 @@ COPY --from=build /repo/apps/web/.next/standalone ./
 COPY --from=build /repo/apps/web/.next/static ./apps/web/.next/static
 COPY --from=build /repo/apps/web/public ./apps/web/public
 USER rxos
-EXPOSE 3000
-ENV PORT=3000
+EXPOSE 10000
+ENV PORT=10000
+ENV HOSTNAME=0.0.0.0
 CMD ["node", "apps/web/server.js"]
