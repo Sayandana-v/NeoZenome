@@ -531,6 +531,36 @@ def _assert_report_integrity(report: AssetDecisionReport) -> None:
             )
 
 
+def _research_llm_configuration_state() -> dict[str, Any]:
+    settings = get_settings()
+    missing: list[str] = []
+    if not (settings.research_llm_base_url and settings.research_llm_base_url.strip()):
+        missing.append("RESEARCH_LLM_BASE_URL")
+    if not (settings.research_llm_model and settings.research_llm_model.strip()):
+        missing.append("RESEARCH_LLM_MODEL")
+    has_api_key = bool(settings.research_llm_api_key and settings.research_llm_api_key.strip())
+    configured = len(missing) == 0
+    return {
+        "status": "AVAILABLE" if configured else "NOT_CONFIGURED",
+        "configured": configured,
+        "provider": "openai-compatible",
+        "model": settings.research_llm_model if configured else None,
+        "api_key_configured": has_api_key,
+        "missing": missing,
+        "setup_instructions": (
+            "Set RESEARCH_LLM_BASE_URL, RESEARCH_LLM_MODEL, and RESEARCH_LLM_API_KEY "
+            "(optional for unauthenticated local OpenAI-compatible endpoints) to enable Research Copilot."
+            if not configured
+            else "Research Copilot provider is configured."
+        ),
+    }
+
+
+@router.get("/api/research/status")
+def get_research_copilot_status() -> dict[str, Any]:
+    return _research_llm_configuration_state()
+
+
 @router.post("/api/research/copilot", response_model=ResearchAnswer)
 async def answer_research_question(
     request: ResearchQuestion,

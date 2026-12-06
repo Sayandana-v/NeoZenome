@@ -3,7 +3,9 @@ import uuid
 from contextlib import asynccontextmanager
 from typing import Any, Literal
 
+import asyncpg
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.core.config import get_settings
@@ -120,6 +122,62 @@ class AgentTask(BaseModel):
 @app.get("/healthz")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "ai-services", "environment": settings.environment}
+
+
+@app.get("/readyz")
+async def readiness() -> JSONResponse:
+    dependencies: dict[str, dict[str, str]] = {}
+    ready = True
+
+    llm_missing: list[str] = []
+    if not settings.research_llm_base_url:
+        llm_missing.append("RESEARCH_LLM_BASE_URL")
+    if not settings.research_llm_model:
+        llm_missing.append("RESEARCH_LLM_MODEL")
+    if llm_missing:
+        dependencies["research_llm"] = {
+            "status": "NOT_CONFIGURED",
+            "detail": f"Missing {', '.join(llm_missing)}",
+        }
+    else:
+        dependencies["research_llm"] = {"status": "ok"}
+
+    if not settings.kg_canonical_database_url:
+        dependencies["canonical_database"] = {
+            "status": "not_configured",
+            "detail": "KG_CANONICAL_DATABASE_URL is not configured",
+        }
+        if settings.environment.strip().lower() == "production":
+            ready = False
+    else:
+        try:
+            conn = await asyncpg.connect(
+                settings.kg_canonical_database_url,
+                timeout=2,
+            )
+            try:
+                await conn.fetchval("SELECT 1")
+            finally:
+                await conn.close()
+            dependencies["canonical_database"] = {"status": "ok"}
+        except Exception as exc:
+            ready = False
+            dependencies["canonical_database"] = {
+                "status": "unavailable",
+                "detail": type(exc).__name__,
+            }
+
+    status_code = 200 if ready else 503
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "ready": ready,
+            "service": "ai-services",
+            "environment": settings.environment,
+            "dependencies": dependencies,
+        },
+    )
 
 
 @app.post("/api/v1/agents/run", response_model=AgentTask, status_code=202)

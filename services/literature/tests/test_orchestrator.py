@@ -373,3 +373,94 @@ def test_dead_letter_items_route(monkeypatch):
 
     assert response.status_code == 200
     assert response.json() == {"items": dead_letter_items, "total": 1}
+
+
+@pytest.mark.asyncio
+async def test_clinicaltrials_dispatch_runs_processor_and_completes(monkeypatch):
+    from app.services import clinicaltrials_ingestion
+
+    orch = IngestionOrchestrator()
+    job = IngestionJob(
+        job_id="55555555-5555-5555-5555-555555555555",
+        source="clinicaltrials",
+        query="NCT01234567",
+    )
+    persist = AsyncMock()
+    run = AsyncMock()
+    processor = Mock(run=run)
+    monkeypatch.setattr(
+        clinicaltrials_ingestion,
+        "ClinicalTrialsIngestionProcessor",
+        lambda: processor,
+    )
+    monkeypatch.setattr(orch, "_persist_job_state", persist)
+
+    await orch._process_job(job)
+
+    run.assert_awaited_once_with(job, persist)
+    assert job.status == JobStatus.COMPLETED
+    assert orch.get_metrics()["ingestion.jobs_completed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_clinicaltrials_dispatch_accepts_successful_zero_result(monkeypatch):
+    from app.services import clinicaltrials_ingestion
+
+    orch = IngestionOrchestrator()
+    job = IngestionJob(
+        job_id="66666666-6666-6666-6666-666666666666",
+        source="clinicaltrials",
+        query="no matching trials",
+    )
+    persist = AsyncMock()
+
+    async def process_no_results(current_job, _persist_job):
+        current_job.progress.total_documents = 0
+        current_job.progress.processed_documents = 0
+
+    run = AsyncMock(side_effect=process_no_results)
+    processor = Mock(run=run)
+    monkeypatch.setattr(
+        clinicaltrials_ingestion,
+        "ClinicalTrialsIngestionProcessor",
+        lambda: processor,
+    )
+    monkeypatch.setattr(orch, "_persist_job_state", persist)
+
+    await orch._process_job(job)
+
+    run.assert_awaited_once_with(job, persist)
+    assert job.progress.total_documents == 0
+    assert job.progress.processed_documents == 0
+    assert job.status == JobStatus.COMPLETED
+    assert orch.get_metrics()["ingestion.jobs_completed"] == 1
+
+
+@pytest.mark.asyncio
+async def test_clinicaltrials_dispatch_failure_is_not_reported_as_success(monkeypatch):
+    from app.services import clinicaltrials_ingestion
+
+    orch = IngestionOrchestrator()
+    job = IngestionJob(
+        job_id="77777777-7777-7777-7777-777777777777",
+        source="clinicaltrials",
+        query="NCT01234567",
+    )
+    persist = AsyncMock()
+    run = AsyncMock(side_effect=RuntimeError("trial fetch failed"))
+    processor = Mock(run=run)
+    monkeypatch.setattr(
+        clinicaltrials_ingestion,
+        "ClinicalTrialsIngestionProcessor",
+        lambda: processor,
+    )
+    monkeypatch.setattr(orch, "_persist_job_state", persist)
+
+    await orch._process_job(job)
+
+    run.assert_awaited_once_with(job, persist)
+    assert job.status == JobStatus.FAILED
+    assert job.error_message == "trial fetch failed"
+    assert job.dead_letter_count == 1
+    assert orch.get_metrics()["ingestion.jobs_completed"] == 0
+    assert orch.get_metrics()["ingestion.jobs_failed"] == 1

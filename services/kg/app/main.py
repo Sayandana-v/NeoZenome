@@ -10,6 +10,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, status
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.core.config import get_settings
@@ -106,6 +107,58 @@ async def run_cypher(_: CypherQuery) -> dict[str, list[dict[str, Any]]]:
 @limiter.limit("100/minute")
 def healthz(request: Request) -> dict[str, str]:
     return {"status": "ok", "service": "kg"}
+
+
+@app.get("/readyz", tags=["Health"])
+@limiter.limit("100/minute")
+async def readyz(request: Request) -> JSONResponse:
+    dependencies: dict[str, dict[str, str]] = {}
+    ready = True
+
+    if canonical_store.pool is None:
+        ready = False
+        dependencies["postgresql"] = {
+            "status": "unavailable",
+            "detail": "canonical PostgreSQL pool is not initialized",
+        }
+    else:
+        try:
+            async with canonical_store.pool.acquire() as conn:
+                await conn.fetchval("SELECT 1")
+            dependencies["postgresql"] = {"status": "ok"}
+        except Exception as exc:
+            ready = False
+            dependencies["postgresql"] = {
+                "status": "unavailable",
+                "detail": type(exc).__name__,
+            }
+
+    if neo4j_manager.driver is None:
+        ready = False
+        dependencies["neo4j"] = {
+            "status": "unavailable",
+            "detail": "Neo4j driver is not initialized",
+        }
+    else:
+        try:
+            await asyncio.wait_for(neo4j_manager.driver.verify_connectivity(), timeout=2.0)
+            dependencies["neo4j"] = {"status": "ok"}
+        except Exception as exc:
+            ready = False
+            dependencies["neo4j"] = {
+                "status": "unavailable",
+                "detail": type(exc).__name__,
+            }
+
+    return JSONResponse(
+        status_code=200 if ready else 503,
+        content={
+            "status": "ready" if ready else "not_ready",
+            "ready": ready,
+            "service": "kg",
+            "dependencies": dependencies,
+        },
+    )
 
 @app.get("/health", tags=["Health"])
 @limiter.limit("100/minute")

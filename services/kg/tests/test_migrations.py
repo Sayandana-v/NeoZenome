@@ -1,29 +1,51 @@
-
 from pathlib import Path
+import re
 
-MIGRATIONS = Path(__file__).parent.parent / "migrations"
+
+MIGRATIONS = Path(__file__).parents[1] / "migrations"
+
+
+def _sql() -> str:
+    return "\n".join(path.read_text(encoding="utf-8") for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql")))
+
 
 def test_migrations_are_ordered_and_forward_only():
-    files = sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
-    names = [path.name for path in files]
+    names = [path.name for path in sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))]
     numbers = [int(name[:3]) for name in names]
-    if numbers:
-        assert numbers == list(range(1, len(numbers) + 1))
-    
-    valid_markers = [
-        "CREATE TABLE", "ALTER TABLE", "DROP TABLE", "CREATE INDEX", 
-        "DROP INDEX", "INSERT INTO", "UPDATE", "DELETE FROM", "BEGIN", "COMMIT", "CREATE TYPE"
-    ]
-    
-    for path in MIGRATIONS.glob("*.sql"):
-        content = path.read_text(encoding="utf-8").upper()
-        assert any(marker in content for marker in valid_markers), f"No valid SQL DDL marker found in {path.name}"
+    assert numbers == list(range(1, len(numbers) + 1))
+    valid_markers = (
+        "CREATE TABLE",
+        "ALTER TABLE",
+        "DROP TABLE",
+        "CREATE INDEX",
+        "DROP INDEX",
+        "INSERT INTO",
+        "UPDATE",
+        "DELETE FROM",
+        "BEGIN",
+        "COMMIT",
+        "CREATE TYPE",
+    )
+    assert all(
+        any(marker in path.read_text(encoding="utf-8").upper() for marker in valid_markers)
+        for path in MIGRATIONS.glob("*.sql")
+    )
+
 
 def test_canonical_schema_contains_phase_two_integrity_controls():
-    pass
+    sql = _sql().lower()
+    for table in ("source_records", "entities", "identifiers", "aliases", "relationships", "observations", "projection_outbox", "reconciliation_results"):
+        assert f"canonical.{table}" in sql
+    assert "enable row level security" in sql
+    assert "force row level security" in sql
+    assert "foreign key" in sql or "references canonical." in sql
+    assert "unique index" in sql
+    assert "reconciliation_results_scoped_unique" in sql
+    assert "organization_id" in sql
+
 
 def test_migration_filenames_have_unique_numeric_order():
-    files = sorted(MIGRATIONS.glob("[0-9][0-9][0-9]_*.sql"))
-    numbers = [int(path.name[:3]) for path in files]
-    assert len(numbers) == len(set(numbers))
+    names = [path.name for path in MIGRATIONS.glob("*.sql")]
+    assert len(names) == len(set(names))
+    assert all(re.fullmatch(r"\d{3}_[a-z0-9_]+\.sql", name) for name in names)
 

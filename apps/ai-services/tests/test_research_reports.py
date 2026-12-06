@@ -261,6 +261,14 @@ def test_provider_unavailable_fails_explicitly(monkeypatch: pytest.MonkeyPatch) 
     assert response.status_code == 503
     assert response.json()["detail"] == "Research Copilot provider is not configured."
 
+    status_response = client.get("/api/research/status")
+    assert status_response.status_code == 200
+    status_payload = status_response.json()
+    assert status_payload["status"] == "NOT_CONFIGURED"
+    assert status_payload["configured"] is False
+    assert status_payload["missing"] == ["RESEARCH_LLM_BASE_URL", "RESEARCH_LLM_MODEL"]
+    assert status_payload["api_key_configured"] is False
+
 
 def test_model_catalog_does_not_report_an_unconfigured_llm_as_active(
     monkeypatch: pytest.MonkeyPatch,
